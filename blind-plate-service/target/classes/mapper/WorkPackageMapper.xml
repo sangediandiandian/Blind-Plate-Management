@@ -1,0 +1,257 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.WorkPackageRepository">
+
+    <!-- 基础结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.WorkPackage">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="package_no" property="packageNo" />
+        <result column="package_type" property="packageType" />
+        <result column="organization_id" property="organizationId" />
+        <result column="diagram_id" property="diagramId" />
+        <result column="description" property="description" />
+        <result column="planned_start_time" property="plannedStartTime" />
+        <result column="planned_end_time" property="plannedEndTime" />
+        <result column="actual_start_time" property="actualStartTime" />
+        <result column="actual_end_time" property="actualEndTime" />
+        <result column="status" property="status" />
+        <result column="approval_status" property="approvalStatus" />
+        <result column="responsible_person_id" property="responsiblePersonId" />
+        <result column="responsible_person_name" property="responsiblePersonName" />
+        <result column="construction_unit" property="constructionUnit" />
+        <result column="priority" property="priority" />
+        <result column="risk_level" property="riskLevel" />
+        <result column="template_id" property="templateId" />
+        <result column="remarks" property="remarks" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, name, package_no, package_type, organization_id, diagram_id, description,
+        planned_start_time, planned_end_time, actual_start_time, actual_end_time,
+        status, approval_status, responsible_person_id, responsible_person_name,
+        construction_unit, priority, risk_level, template_id, remarks,
+        created_at, updated_at, created_by, updated_by, deleted
+    </sql>
+
+    <!-- 分页查询工作包（带关联信息） -->
+    <select id="selectWorkPackagesWithDetails" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List" />
+        FROM work_package
+        WHERE deleted = 0
+        <if test="request.name != null and request.name != ''">
+            AND name LIKE CONCAT('%', #{request.name}, '%')
+        </if>
+        <if test="request.packageNo != null and request.packageNo != ''">
+            AND package_no LIKE CONCAT('%', #{request.packageNo}, '%')
+        </if>
+        <if test="request.packageTypes != null and request.packageTypes.size() > 0">
+            AND package_type IN
+            <foreach collection="request.packageTypes" item="type" open="(" separator="," close=")">
+                #{type}
+            </foreach>
+        </if>
+        <if test="request.organizationIds != null and request.organizationIds.size() > 0">
+            AND organization_id IN
+            <foreach collection="request.organizationIds" item="orgId" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="request.statuses != null and request.statuses.size() > 0">
+            AND status IN
+            <foreach collection="request.statuses" item="status" open="(" separator="," close=")">
+                #{status}
+            </foreach>
+        </if>
+        <if test="request.approvalStatuses != null and request.approvalStatuses.size() > 0">
+            AND approval_status IN
+            <foreach collection="request.approvalStatuses" item="approvalStatus" open="(" separator="," close=")">
+                #{approvalStatus}
+            </foreach>
+        </if>
+        <if test="request.responsiblePersonIds != null and request.responsiblePersonIds.size() > 0">
+            AND responsible_person_id IN
+            <foreach collection="request.responsiblePersonIds" item="personId" open="(" separator="," close=")">
+                #{personId}
+            </foreach>
+        </if>
+        <if test="request.priorities != null and request.priorities.size() > 0">
+            AND priority IN
+            <foreach collection="request.priorities" item="priority" open="(" separator="," close=")">
+                #{priority}
+            </foreach>
+        </if>
+        <if test="request.riskLevels != null and request.riskLevels.size() > 0">
+            AND risk_level IN
+            <foreach collection="request.riskLevels" item="riskLevel" open="(" separator="," close=")">
+                #{riskLevel}
+            </foreach>
+        </if>
+        <if test="request.plannedStartTimeFrom != null">
+            AND planned_start_time >= #{request.plannedStartTimeFrom}
+        </if>
+        <if test="request.plannedStartTimeTo != null">
+            AND planned_start_time &lt;= #{request.plannedStartTimeTo}
+        </if>
+        <if test="request.plannedEndTimeFrom != null">
+            AND planned_end_time >= #{request.plannedEndTimeFrom}
+        </if>
+        <if test="request.plannedEndTimeTo != null">
+            AND planned_end_time &lt;= #{request.plannedEndTimeTo}
+        </if>
+        <if test="request.createdAtFrom != null">
+            AND created_at >= #{request.createdAtFrom}
+        </if>
+        <if test="request.createdAtTo != null">
+            AND created_at &lt;= #{request.createdAtTo}
+        </if>
+        <if test="request.onlyMyResponsible != null and request.onlyMyResponsible == true and request.currentUserId != null">
+            AND responsible_person_id = #{request.currentUserId}
+        </if>
+        <if test="request.keyword != null and request.keyword != ''">
+            AND (name LIKE CONCAT('%', #{request.keyword}, '%') 
+                 OR package_no LIKE CONCAT('%', #{request.keyword}, '%')
+                 OR description LIKE CONCAT('%', #{request.keyword}, '%'))
+        </if>
+        ORDER BY 
+        <choose>
+            <when test="request.orderBy != null and request.orderBy != ''">
+                ${request.orderBy}
+            </when>
+            <otherwise>
+                created_at
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="request.orderDirection != null and request.orderDirection == 'ASC'">
+                ASC
+            </when>
+            <otherwise>
+                DESC
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 根据组织ID查询工作包列表 -->
+    <select id="selectByOrganizationId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据负责人ID查询工作包列表 -->
+    <select id="selectByResponsiblePersonId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package
+        WHERE responsible_person_id = #{responsiblePersonId} AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据流程图ID查询工作包列表 -->
+    <select id="selectByDiagramId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package
+        WHERE diagram_id = #{diagramId} AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据模板ID查询工作包列表 -->
+    <select id="selectByTemplateId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package
+        WHERE template_id = #{templateId} AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 统计各状态的工作包数量 -->
+    <select id="countWorkPackagesByStatus" resultType="java.util.Map">
+        SELECT 
+            status,
+            COUNT(*) as count
+        FROM work_package
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        GROUP BY status
+    </select>
+
+    <!-- 统计各类型的工作包数量 -->
+    <select id="countWorkPackagesByType" resultType="java.util.Map">
+        SELECT 
+            package_type as packageType,
+            COUNT(*) as count
+        FROM work_package
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        GROUP BY package_type
+    </select>
+
+    <!-- 获取待审批的工作包列表 -->
+    <select id="selectPendingApprovalWorkPackages" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package
+        WHERE organization_id = #{organizationId} 
+          AND status = 'SUBMITTED' 
+          AND approval_status = 'PENDING'
+          AND deleted = 0
+        ORDER BY created_at ASC
+    </select>
+
+    <!-- 获取进行中的工作包列表 -->
+    <select id="selectInProgressWorkPackages" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package
+        WHERE organization_id = #{organizationId} 
+          AND status = 'IN_PROGRESS'
+          AND deleted = 0
+        ORDER BY planned_end_time ASC
+    </select>
+
+    <!-- 获取超期未完成的工作包列表 -->
+    <select id="selectOverdueWorkPackages" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package
+        WHERE organization_id = #{organizationId} 
+          AND status IN ('APPROVED', 'IN_PROGRESS')
+          AND planned_end_time &lt; NOW()
+          AND deleted = 0
+        ORDER BY planned_end_time ASC
+    </select>
+
+    <!-- 根据工作包编号查询工作包 -->
+    <select id="selectByPackageNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package
+        WHERE package_no = #{packageNo} AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 生成工作包编号 -->
+    <select id="generatePackageNo" resultType="java.lang.String">
+        SELECT CONCAT(
+            #{packageType}, 
+            '-',
+            DATE_FORMAT(NOW(), '%Y%m%d'),
+            '-',
+            LPAD(
+                COALESCE(
+                    (SELECT MAX(CAST(SUBSTRING_INDEX(package_no, '-', -1) AS UNSIGNED)) + 1
+                     FROM work_package 
+                     WHERE package_type = #{packageType}
+                       AND organization_id = #{organizationId}
+                       AND DATE(created_at) = CURDATE()
+                       AND deleted = 0), 
+                    1
+                ), 
+                4, 
+                '0'
+            )
+        ) as packageNo
+    </select>
+
+</mapper>

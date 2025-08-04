@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.InspectionStandardRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.InspectionStandard">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="node_id" property="nodeId" jdbcType="VARCHAR"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="standard_type" property="standardType" jdbcType="VARCHAR"/>
+        <result column="acceptance_criteria" property="acceptanceCriteria" jdbcType="VARCHAR"/>
+        <result column="required" property="required" jdbcType="BOOLEAN"/>
+        <result column="sequence" property="sequence" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, node_id, name, description, standard_type, acceptance_criteria, required, sequence
+    </sql>
+
+    <insert id="insert" parameterType="com.blindplate.service.entity.InspectionStandard">
+        INSERT INTO inspection_standard (
+            id, node_id, name, description, standard_type, acceptance_criteria, required, sequence
+        ) VALUES (
+            #{id}, #{nodeId}, #{name}, #{description}, #{standardType}, 
+            #{acceptanceCriteria}, #{required}, #{sequence}
+        )
+    </insert>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO inspection_standard (
+            id, node_id, name, description, standard_type, acceptance_criteria, required, sequence
+        ) VALUES
+        <foreach collection="standards" item="standard" separator=",">
+            (#{standard.id}, #{standard.nodeId}, #{standard.name}, #{standard.description}, 
+             #{standard.standardType}, #{standard.acceptanceCriteria}, #{standard.required}, #{standard.sequence})
+        </foreach>
+    </insert>
+
+    <select id="findById" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inspection_standard
+        WHERE id = #{id}
+    </select>
+
+    <update id="update" parameterType="com.blindplate.service.entity.InspectionStandard">
+        UPDATE inspection_standard
+        SET node_id = #{nodeId},
+            name = #{name},
+            description = #{description},
+            standard_type = #{standardType},
+            acceptance_criteria = #{acceptanceCriteria},
+            required = #{required},
+            sequence = #{sequence}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.String">
+        DELETE FROM inspection_standard WHERE id = #{id}
+    </delete>
+
+    <select id="findByNodeId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inspection_standard
+        WHERE node_id = #{nodeId}
+        ORDER BY sequence ASC
+    </select>
+
+    <delete id="deleteByNodeId" parameterType="java.lang.String">
+        DELETE FROM inspection_standard WHERE node_id = #{nodeId}
+    </delete>
+
+    <delete id="deleteByNodeIds" parameterType="java.util.List">
+        DELETE FROM inspection_standard 
+        WHERE node_id IN
+        <foreach collection="nodeIds" item="nodeId" open="(" separator="," close=")">
+            #{nodeId}
+        </foreach>
+    </delete>
+
+</mapper>

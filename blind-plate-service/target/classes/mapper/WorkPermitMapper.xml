@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.WorkPermitRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.WorkPermit">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="permit_number" property="permitNumber" jdbcType="VARCHAR"/>
+        <result column="permit_type" property="permitType" jdbcType="VARCHAR"/>
+        <result column="work_package_id" property="workPackageId" jdbcType="VARCHAR"/>
+        <result column="title" property="title" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="applicant" property="applicant" jdbcType="VARCHAR"/>
+        <result column="approver" property="approver" jdbcType="VARCHAR"/>
+        <result column="work_location" property="workLocation" jdbcType="VARCHAR"/>
+        <result column="planned_start_time" property="plannedStartTime" jdbcType="TIMESTAMP"/>
+        <result column="planned_end_time" property="plannedEndTime" jdbcType="TIMESTAMP"/>
+        <result column="actual_start_time" property="actualStartTime" jdbcType="TIMESTAMP"/>
+        <result column="actual_end_time" property="actualEndTime" jdbcType="TIMESTAMP"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="risk_level" property="riskLevel" jdbcType="VARCHAR"/>
+        <result column="safety_measures" property="safetyMeasures" jdbcType="VARCHAR"/>
+        <result column="attachments" property="attachments" jdbcType="VARCHAR"/>
+        <result column="external_system_id" property="externalSystemId" jdbcType="VARCHAR"/>
+        <result column="organization_id" property="organizationId" jdbcType="VARCHAR"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+        <result column="created_by" property="createdBy" jdbcType="VARCHAR"/>
+        <result column="updated_by" property="updatedBy" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, permit_number, permit_type, work_package_id, title, description, applicant, approver,
+        work_location, planned_start_time, planned_end_time, actual_start_time, actual_end_time,
+        status, risk_level, safety_measures, attachments, external_system_id, organization_id,
+        created_at, updated_at, created_by, updated_by
+    </sql>
+
+    <insert id="insert" parameterType="com.blindplate.service.entity.WorkPermit">
+        INSERT INTO work_permit (
+            id, permit_number, permit_type, work_package_id, title, description, applicant, approver,
+            work_location, planned_start_time, planned_end_time, actual_start_time, actual_end_time,
+            status, risk_level, safety_measures, attachments, external_system_id, organization_id,
+            created_at, updated_at, created_by, updated_by
+        ) VALUES (
+            #{id}, #{permitNumber}, #{permitType}, #{workPackageId}, #{title}, #{description}, 
+            #{applicant}, #{approver}, #{workLocation}, #{plannedStartTime}, #{plannedEndTime}, 
+            #{actualStartTime}, #{actualEndTime}, #{status}, #{riskLevel}, #{safetyMeasures}, 
+            #{attachments}, #{externalSystemId}, #{organizationId}, #{createdAt}, #{updatedAt}, 
+            #{createdBy}, #{updatedBy}
+        )
+    </insert>
+
+    <select id="selectById" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_permit
+        WHERE id = #{id}
+    </select>
+
+    <select id="selectByPermitNumber" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_permit
+        WHERE permit_number = #{permitNumber}
+    </select>
+
+    <select id="selectByWorkPackageId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_permit
+        WHERE work_package_id = #{workPackageId}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectByExternalSystemId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_permit
+        WHERE external_system_id = #{externalSystemId}
+    </select>
+
+    <select id="selectByOrganizationId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_permit
+        WHERE organization_id = #{organizationId}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectByStatus" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM work_permit
+        WHERE status = #{status}
+        ORDER BY created_at DESC
+    </select>
+
+    <update id="update" parameterType="com.blindplate.service.entity.WorkPermit">
+        UPDATE work_permit
+        SET permit_number = #{permitNumber},
+            permit_type = #{permitType},
+            work_package_id = #{workPackageId},
+            title = #{title},
+            description = #{description},
+            applicant = #{applicant},
+            approver = #{approver},
+            work_location = #{workLocation},
+            planned_start_time = #{plannedStartTime},
+            planned_end_time = #{plannedEndTime},
+            actual_start_time = #{actualStartTime},
+            actual_end_time = #{actualEndTime},
+            status = #{status},
+            risk_level = #{riskLevel},
+            safety_measures = #{safetyMeasures},
+            attachments = #{attachments},
+            external_system_id = #{externalSystemId},
+            organization_id = #{organizationId},
+            updated_at = #{updatedAt},
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+    </update>
+
+    <update id="updateStatus">
+        UPDATE work_permit
+        SET status = #{status},
+            updated_at = NOW(),
+            updated_by = #{updatedBy}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.String">
+        DELETE FROM work_permit
+        WHERE id = #{id}
+    </delete>
+
+</mapper>

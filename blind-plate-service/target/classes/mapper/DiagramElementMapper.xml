@@ -1,0 +1,96 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.DiagramElementRepository">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.DiagramElement">
+        <id column="id" property="id" />
+        <result column="diagram_id" property="diagramId" />
+        <result column="name" property="name" />
+        <result column="type" property="type" />
+        <result column="sub_type" property="subType" />
+        <result column="svg_element_id" property="svgElementId" />
+        <result column="x_coordinate" property="xCoordinate" />
+        <result column="y_coordinate" property="yCoordinate" />
+        <result column="width" property="width" />
+        <result column="height" property="height" />
+        <result column="rotation" property="rotation" />
+        <result column="style_properties" property="styleProperties" />
+        <result column="equipment_id" property="equipmentId" />
+        <result column="pipeline_id" property="pipelineId" />
+        <result column="flange_point_id" property="flangePointId" />
+        <result column="properties" property="properties" />
+        <result column="description" property="description" />
+        <result column="is_interactive" property="isInteractive" />
+        <result column="status" property="status" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 带流程图信息的结果映射 -->
+    <resultMap id="ElementWithDiagramResultMap" type="com.blindplate.service.entity.DiagramElement" extends="BaseResultMap">
+        <association property="diagram" javaType="com.blindplate.service.entity.Diagram">
+            <id column="diagram_id" property="id" />
+            <result column="diagram_name" property="name" />
+            <result column="diagram_type" property="type" />
+        </association>
+    </resultMap>
+
+    <!-- 查询流程图元素及其流程图信息 -->
+    <select id="findElementsWithDiagram" parameterType="string" resultMap="ElementWithDiagramResultMap">
+        SELECT 
+            de.*,
+            d.name as diagram_name,
+            d.type as diagram_type
+        FROM diagram_element de
+        LEFT JOIN diagram d ON de.diagram_id = d.id
+        WHERE de.diagram_id = #{diagramId} AND de.deleted = 0
+        ORDER BY de.created_at ASC
+    </select>
+
+    <!-- 批量插入流程图元素 -->
+    <insert id="batchInsertElements">
+        INSERT INTO diagram_element (
+            id, diagram_id, name, type, sub_type, svg_element_id,
+            x_coordinate, y_coordinate, width, height, rotation,
+            style_properties, properties, is_interactive, status,
+            created_at, created_by
+        ) VALUES
+        <foreach collection="elements" item="item" separator=",">
+            (
+                #{item.id}, #{item.diagramId}, #{item.name}, #{item.type}, #{item.subType}, #{item.svgElementId},
+                #{item.xCoordinate}, #{item.yCoordinate}, #{item.width}, #{item.height}, #{item.rotation},
+                #{item.styleProperties}, #{item.properties}, #{item.isInteractive}, #{item.status},
+                NOW(), #{item.createdBy}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量更新元素位置 -->
+    <update id="batchUpdateElementPositions">
+        <foreach collection="elements" item="item" separator=";">
+            UPDATE diagram_element 
+            SET x_coordinate = #{item.xCoordinate}, 
+                y_coordinate = #{item.yCoordinate},
+                width = #{item.width},
+                height = #{item.height},
+                rotation = #{item.rotation},
+                updated_at = NOW()
+            WHERE id = #{item.id}
+        </foreach>
+    </update>
+
+    <!-- 根据区域查询元素 -->
+    <select id="findElementsInRegion" resultMap="BaseResultMap">
+        SELECT * FROM diagram_element 
+        WHERE diagram_id = #{diagramId} 
+        AND deleted = 0
+        AND x_coordinate BETWEEN #{minX} AND #{maxX}
+        AND y_coordinate BETWEEN #{minY} AND #{maxY}
+        ORDER BY created_at ASC
+    </select>
+
+</mapper>

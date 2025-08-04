@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.InspectionNodeRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.InspectionNode">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="template_id" property="templateId" jdbcType="VARCHAR"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="sequence" property="sequence" jdbcType="INTEGER"/>
+        <result column="node_type" property="nodeType" jdbcType="VARCHAR"/>
+        <result column="required" property="required" jdbcType="BOOLEAN"/>
+        <result column="requires_photo" property="requiresPhoto" jdbcType="BOOLEAN"/>
+        <result column="requires_signature" property="requiresSignature" jdbcType="BOOLEAN"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, template_id, name, description, sequence, node_type, 
+        required, requires_photo, requires_signature
+    </sql>
+
+    <insert id="insert" parameterType="com.blindplate.service.entity.InspectionNode">
+        INSERT INTO inspection_node (
+            id, template_id, name, description, sequence, node_type,
+            required, requires_photo, requires_signature
+        ) VALUES (
+            #{id}, #{templateId}, #{name}, #{description}, #{sequence}, #{nodeType},
+            #{required}, #{requiresPhoto}, #{requiresSignature}
+        )
+    </insert>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO inspection_node (
+            id, template_id, name, description, sequence, node_type,
+            required, requires_photo, requires_signature
+        ) VALUES
+        <foreach collection="nodes" item="node" separator=",">
+            (#{node.id}, #{node.templateId}, #{node.name}, #{node.description}, 
+             #{node.sequence}, #{node.nodeType}, #{node.required}, 
+             #{node.requiresPhoto}, #{node.requiresSignature})
+        </foreach>
+    </insert>
+
+    <select id="findById" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inspection_node
+        WHERE id = #{id}
+    </select>
+
+    <update id="update" parameterType="com.blindplate.service.entity.InspectionNode">
+        UPDATE inspection_node
+        SET template_id = #{templateId},
+            name = #{name},
+            description = #{description},
+            sequence = #{sequence},
+            node_type = #{nodeType},
+            required = #{required},
+            requires_photo = #{requiresPhoto},
+            requires_signature = #{requiresSignature}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.String">
+        DELETE FROM inspection_node WHERE id = #{id}
+    </delete>
+
+    <select id="findByTemplateId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inspection_node
+        WHERE template_id = #{templateId}
+        ORDER BY sequence ASC
+    </select>
+
+    <delete id="deleteByTemplateId" parameterType="java.lang.String">
+        DELETE FROM inspection_node WHERE template_id = #{templateId}
+    </delete>
+
+    <select id="findByTemplateIdAndNodeType" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inspection_node
+        WHERE template_id = #{templateId} AND node_type = #{nodeType}
+        ORDER BY sequence ASC
+    </select>
+
+</mapper>

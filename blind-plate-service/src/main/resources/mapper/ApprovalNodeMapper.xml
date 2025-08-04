@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.ApprovalNodeRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.ApprovalNode">
+        <id column="id" property="id" />
+        <result column="flow_id" property="flowId" />
+        <result column="node_name" property="nodeName" />
+        <result column="node_code" property="nodeCode" />
+        <result column="node_order" property="nodeOrder" />
+        <result column="node_type" property="nodeType" />
+        <result column="approver_type" property="approverType" />
+        <result column="approver_config" property="approverConfig" />
+        <result column="is_required" property="isRequired" />
+        <result column="timeout_hours" property="timeoutHours" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, flow_id, node_name, node_code, node_order, node_type, approver_type,
+        approver_config, is_required, timeout_hours, created_at, updated_at
+    </sql>
+
+    <select id="selectByFlowId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM approval_node
+        WHERE flow_id = #{flowId}
+        ORDER BY node_order ASC
+    </select>
+
+    <select id="selectNextNode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM approval_node
+        WHERE flow_id = #{flowId}
+        AND node_order > #{currentOrder}
+        ORDER BY node_order ASC
+        LIMIT 1
+    </select>
+
+    <select id="selectFirstNode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM approval_node
+        WHERE flow_id = #{flowId}
+        AND node_type = 'APPROVAL'
+        ORDER BY node_order ASC
+        LIMIT 1
+    </select>
+
+</mapper>

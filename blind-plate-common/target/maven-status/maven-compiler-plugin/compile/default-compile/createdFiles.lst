@@ -1,0 +1,5 @@
+com/blindplate/common/exception/IntegrationException.class
+com/blindplate/common/exception/BusinessException.class
+com/blindplate/common/response/Result.class
+com/blindplate/common/util/JwtUtil.class
+com/blindplate/common/exception/SystemException.class

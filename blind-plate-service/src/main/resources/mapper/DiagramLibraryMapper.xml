@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.DiagramLibraryRepository">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.DiagramLibrary">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="parent_id" property="parentId" />
+        <result column="organization_id" property="organizationId" />
+        <result column="type" property="type" />
+        <result column="code" property="code" />
+        <result column="description" property="description" />
+        <result column="sort_order" property="sortOrder" />
+        <result column="path" property="path" />
+        <result column="level" property="level" />
+        <result column="is_leaf" property="isLeaf" />
+        <result column="status" property="status" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 带关联信息的结果映射 -->
+    <resultMap id="LibraryWithAssociationsResultMap" type="com.blindplate.service.entity.DiagramLibrary" extends="BaseResultMap">
+        <association property="organization" javaType="com.blindplate.service.entity.Organization">
+            <id column="org_id" property="id" />
+            <result column="org_name" property="name" />
+            <result column="org_type" property="type" />
+        </association>
+        <association property="parent" javaType="com.blindplate.service.entity.DiagramLibrary">
+            <id column="parent_lib_id" property="id" />
+            <result column="parent_lib_name" property="name" />
+            <result column="parent_lib_type" property="type" />
+        </association>
+    </resultMap>
+
+    <!-- 递归查询图库树结构 -->
+    <select id="findLibraryTree" parameterType="string" resultMap="BaseResultMap">
+        WITH RECURSIVE library_tree AS (
+            -- 根节点
+            SELECT * FROM diagram_library 
+            WHERE parent_id IS NULL 
+            AND organization_id = #{organizationId} 
+            AND deleted = 0
+            
+            UNION ALL
+            
+            -- 递归查询子节点
+            SELECT dl.* FROM diagram_library dl
+            INNER JOIN library_tree lt ON dl.parent_id = lt.id
+            WHERE dl.deleted = 0
+        )
+        SELECT * FROM library_tree 
+        ORDER BY level ASC, sort_order ASC, created_at ASC
+    </select>
+
+    <!-- 查询图库及其关联信息 -->
+    <select id="findLibraryWithAssociations" parameterType="string" resultMap="LibraryWithAssociationsResultMap">
+        SELECT 
+            dl.*,
+            o.id as org_id,
+            o.name as org_name,
+            o.type as org_type,
+            pdl.id as parent_lib_id,
+            pdl.name as parent_lib_name,
+            pdl.type as parent_lib_type
+        FROM diagram_library dl
+        LEFT JOIN organization o ON dl.organization_id = o.id
+        LEFT JOIN diagram_library pdl ON dl.parent_id = pdl.id
+        WHERE dl.id = #{id} AND dl.deleted = 0
+    </select>
+
+    <!-- 查询图库的完整路径 -->
+    <select id="findLibraryFullPath" parameterType="string" resultType="string">
+        WITH RECURSIVE path_tree AS (
+            -- 当前节点
+            SELECT id, name, parent_id, name as full_path
+            FROM diagram_library 
+            WHERE id = #{libraryId} AND deleted = 0
+            
+            UNION ALL
+            
+            -- 递归查询父节点
+            SELECT dl.id, dl.name, dl.parent_id, CONCAT(dl.name, '/', pt.full_path) as full_path
+            FROM diagram_library dl
+            INNER JOIN path_tree pt ON dl.id = pt.parent_id
+            WHERE dl.deleted = 0
+        )
+        SELECT full_path FROM path_tree WHERE parent_id IS NULL
+    </select>
+
+    <!-- 批量更新图库路径 -->
+    <update id="batchUpdateLibraryPaths">
+        <foreach collection="libraries" item="item" separator=";">
+            UPDATE diagram_library 
+            SET path = #{item.path}, 
+                level = #{item.level},
+                updated_at = NOW()
+            WHERE id = #{item.id}
+        </foreach>
+    </update>
+
+    <!-- 查询图库统计信息 -->
+    <select id="getLibraryStatistics" parameterType="string" resultType="map">
+        SELECT 
+            COUNT(DISTINCT dl.id) as library_count,
+            COUNT(DISTINCT d.id) as diagram_count,
+            MAX(dl.level) as max_level
+        FROM diagram_library dl
+        LEFT JOIN diagram d ON dl.id = d.library_id AND d.deleted = 0
+        WHERE dl.organization_id = #{organizationId} AND dl.deleted = 0
+    </select>
+
+</mapper>

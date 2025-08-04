@@ -1,0 +1,195 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.BlindPlateLedgerRepository">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.BlindPlateLedger">
+        <id column="id" property="id" />
+        <result column="ledger_no" property="ledgerNo" />
+        <result column="flange_point_id" property="flangePointId" />
+        <result column="blind_plate_id" property="blindPlateId" />
+        <result column="organization_id" property="organizationId" />
+        <result column="ledger_type" property="ledgerType" />
+        <result column="operation_status" property="operationStatus" />
+        <result column="install_time" property="installTime" />
+        <result column="install_person" property="installPerson" />
+        <result column="remove_time" property="removeTime" />
+        <result column="remove_person" property="removePerson" />
+        <result column="work_package_id" property="workPackageId" />
+        <result column="operation_plan_id" property="operationPlanId" />
+        <result column="operation_type" property="operationType" />
+        <result column="planned_start_time" property="plannedStartTime" />
+        <result column="planned_end_time" property="plannedEndTime" />
+        <result column="actual_start_time" property="actualStartTime" />
+        <result column="actual_end_time" property="actualEndTime" />
+        <result column="acceptance_status" property="acceptanceStatus" />
+        <result column="acceptance_person" property="acceptancePerson" />
+        <result column="acceptance_time" property="acceptanceTime" />
+        <result column="acceptance_remarks" property="acceptanceRemarks" />
+        <result column="qr_code" property="qrCode" />
+        <result column="remarks" property="remarks" />
+        <result column="status" property="status" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, ledger_no, flange_point_id, blind_plate_id, organization_id, ledger_type,
+        operation_status, install_time, install_person, remove_time, remove_person,
+        work_package_id, operation_plan_id, operation_type, planned_start_time, planned_end_time,
+        actual_start_time, actual_end_time, acceptance_status, acceptance_person, acceptance_time,
+        acceptance_remarks, qr_code, remarks, status, created_at, updated_at, created_by, updated_by, deleted
+    </sql>
+
+    <!-- 根据组织ID查询盲板台账列表 -->
+    <select id="selectByOrganizationId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE organization_id = #{organizationId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据工作包ID查询盲板台账列表 -->
+    <select id="selectByWorkPackageId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE work_package_id = #{workPackageId}
+        AND deleted = 0
+        ORDER BY operation_type, planned_start_time
+    </select>
+
+    <!-- 根据法兰副点位ID查询盲板台账列表 -->
+    <select id="selectByFlangePointId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE flange_point_id = #{flangePointId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据盲板ID查询台账记录 -->
+    <select id="selectByBlindPlateId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE blind_plate_id = #{blindPlateId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 分页查询盲板台账 -->
+    <select id="selectPageWithConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE deleted = 0
+        <if test="organizationId != null and organizationId != ''">
+            AND organization_id = #{organizationId}
+        </if>
+        <if test="ledgerType != null and ledgerType != ''">
+            AND ledger_type = #{ledgerType}
+        </if>
+        <if test="operationStatus != null and operationStatus != ''">
+            AND operation_status = #{operationStatus}
+        </if>
+        <if test="acceptanceStatus != null and acceptanceStatus != ''">
+            AND acceptance_status = #{acceptanceStatus}
+        </if>
+        <if test="workPackageId != null and workPackageId != ''">
+            AND work_package_id = #{workPackageId}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据台账编号查询 -->
+    <select id="selectByLedgerNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE ledger_no = #{ledgerNo}
+        AND organization_id = #{organizationId}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 根据二维码查询台账记录 -->
+    <select id="selectByQrCode" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE qr_code = #{qrCode}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 查询指定时间范围内的台账记录 -->
+    <select id="selectByTimeRange" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE organization_id = #{organizationId}
+        AND created_at BETWEEN #{startTime} AND #{endTime}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 统计各操作状态的台账数量 -->
+    <select id="countByOperationStatus" resultType="java.util.Map">
+        SELECT 
+            operation_status as status,
+            COUNT(*) as count
+        FROM blind_plate_ledger
+        WHERE organization_id = #{organizationId}
+        AND deleted = 0
+        GROUP BY operation_status
+    </select>
+
+    <!-- 统计各验收状态的台账数量 -->
+    <select id="countByAcceptanceStatus" resultType="java.util.Map">
+        SELECT 
+            acceptance_status as status,
+            COUNT(*) as count
+        FROM blind_plate_ledger
+        WHERE organization_id = #{organizationId}
+        AND deleted = 0
+        GROUP BY acceptance_status
+    </select>
+
+    <!-- 查询待验收的台账记录 -->
+    <select id="selectPendingAcceptance" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE organization_id = #{organizationId}
+        AND acceptance_status = '待验收'
+        <if test="acceptancePerson != null and acceptancePerson != ''">
+            AND acceptance_person = #{acceptancePerson}
+        </if>
+        AND deleted = 0
+        ORDER BY planned_end_time
+    </select>
+
+    <!-- 查询超期未完成的台账记录 -->
+    <select id="selectOverdueLedgers" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_ledger
+        WHERE organization_id = #{organizationId}
+        AND planned_end_time &lt; #{currentTime}
+        AND operation_status NOT IN ('已完成', '已取消')
+        AND deleted = 0
+        ORDER BY planned_end_time
+    </select>
+
+    <!-- 批量更新操作状态 -->
+    <update id="batchUpdateOperationStatus">
+        UPDATE blind_plate_ledger
+        SET operation_status = #{operationStatus},
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE id IN
+        <foreach collection="ledgerIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND deleted = 0
+    </update>
+
+</mapper>

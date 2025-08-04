@@ -1,0 +1,166 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.InspectionRecordRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.InspectionRecord">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="blind_plate_plan_id" property="blindPlatePlanId" jdbcType="VARCHAR"/>
+        <result column="work_package_id" property="workPackageId" jdbcType="VARCHAR"/>
+        <result column="inspection_node_id" property="inspectionNodeId" jdbcType="VARCHAR"/>
+        <result column="inspection_type" property="inspectionType" jdbcType="VARCHAR"/>
+        <result column="inspector_user_id" property="inspectorUserId" jdbcType="VARCHAR"/>
+        <result column="inspector_name" property="inspectorName" jdbcType="VARCHAR"/>
+        <result column="inspection_result" property="inspectionResult" jdbcType="VARCHAR"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="inspection_time" property="inspectionTime" jdbcType="TIMESTAMP"/>
+        <result column="location" property="location" jdbcType="VARCHAR"/>
+        <result column="qr_code" property="qrCode" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="signature_data" property="signatureData" jdbcType="LONGVARCHAR"/>
+        <result column="signature_type" property="signatureType" jdbcType="VARCHAR"/>
+        <result column="signature_time" property="signatureTime" jdbcType="TIMESTAMP"/>
+        <result column="signature_device_info" property="signatureDeviceInfo" jdbcType="VARCHAR"/>
+        <result column="signature_ip_address" property="signatureIpAddress" jdbcType="VARCHAR"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, blind_plate_plan_id, work_package_id, inspection_node_id, inspection_type,
+        inspector_user_id, inspector_name, inspection_result, remarks, inspection_time,
+        location, qr_code, status, signature_data, signature_type, signature_time,
+        signature_device_info, signature_ip_address, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.blindplate.service.entity.InspectionRecord">
+        INSERT INTO inspection_record (
+            id, blind_plate_plan_id, work_package_id, inspection_node_id, inspection_type,
+            inspector_user_id, inspector_name, inspection_result, remarks, inspection_time,
+            location, qr_code, status, signature_data, signature_type, signature_time,
+            signature_device_info, signature_ip_address, created_at, updated_at
+        ) VALUES (
+            #{id}, #{blindPlatePlanId}, #{workPackageId}, #{inspectionNodeId}, #{inspectionType},
+            #{inspectorUserId}, #{inspectorName}, #{inspectionResult}, #{remarks}, #{inspectionTime},
+            #{location}, #{qrCode}, #{status}, #{signatureData}, #{signatureType}, #{signatureTime},
+            #{signatureDeviceInfo}, #{signatureIpAddress}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO inspection_record (
+            id, blind_plate_plan_id, work_package_id, inspection_node_id, inspection_type,
+            inspector_user_id, inspector_name, inspection_result, remarks, inspection_time,
+            location, qr_code, status, signature_data, signature_type, signature_time,
+            signature_device_info, signature_ip_address, created_at, updated_at
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.blindPlatePlanId}, #{item.workPackageId}, #{item.inspectionNodeId}, #{item.inspectionType},
+             #{item.inspectorUserId}, #{item.inspectorName}, #{item.inspectionResult}, #{item.remarks}, #{item.inspectionTime},
+             #{item.location}, #{item.qrCode}, #{item.status}, #{item.signatureData}, #{item.signatureType}, #{item.signatureTime},
+             #{item.signatureDeviceInfo}, #{item.signatureIpAddress}, #{item.createdAt}, #{item.updatedAt})
+        </foreach>
+    </insert>
+
+    <select id="selectById" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        WHERE id = #{id}
+    </select>
+
+    <update id="updateById" parameterType="com.blindplate.service.entity.InspectionRecord">
+        UPDATE inspection_record
+        SET blind_plate_plan_id = #{blindPlatePlanId},
+            work_package_id = #{workPackageId},
+            inspection_node_id = #{inspectionNodeId},
+            inspection_type = #{inspectionType},
+            inspector_user_id = #{inspectorUserId},
+            inspector_name = #{inspectorName},
+            inspection_result = #{inspectionResult},
+            remarks = #{remarks},
+            inspection_time = #{inspectionTime},
+            location = #{location},
+            qr_code = #{qrCode},
+            status = #{status},
+            signature_data = #{signatureData},
+            signature_type = #{signatureType},
+            signature_time = #{signatureTime},
+            signature_device_info = #{signatureDeviceInfo},
+            signature_ip_address = #{signatureIpAddress},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.String">
+        DELETE FROM inspection_record WHERE id = #{id}
+    </delete>
+
+    <select id="findByBlindPlatePlanId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        WHERE blind_plate_plan_id = #{blindPlatePlanId}
+        ORDER BY inspection_time DESC
+    </select>
+
+    <select id="findByWorkPackageId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        WHERE work_package_id = #{workPackageId}
+        ORDER BY inspection_time DESC
+    </select>
+
+    <select id="findByInspectorUserId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        WHERE inspector_user_id = #{inspectorUserId}
+        ORDER BY inspection_time DESC
+    </select>
+
+    <select id="findByInspectionNodeId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        WHERE inspection_node_id = #{inspectionNodeId}
+        ORDER BY inspection_time DESC
+    </select>
+
+    <select id="findByInspectionType" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        WHERE inspection_type = #{inspectionType}
+        ORDER BY inspection_time DESC
+    </select>
+
+    <select id="findByInspectionResult" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        WHERE inspection_result = #{inspectionResult}
+        ORDER BY inspection_time DESC
+    </select>
+
+    <select id="findByStatus" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        WHERE status = #{status}
+        ORDER BY inspection_time DESC
+    </select>
+
+    <select id="findByQrCode" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        WHERE qr_code = #{qrCode}
+        LIMIT 1
+    </select>
+
+    <select id="existsByBlindPlatePlanIdAndInspectionType" resultType="java.lang.Boolean">
+        SELECT COUNT(1) > 0
+        FROM inspection_record
+        WHERE blind_plate_plan_id = #{blindPlatePlanId}
+        AND inspection_type = #{inspectionType}
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_record
+        ORDER BY inspection_time DESC
+    </select>
+
+</mapper>

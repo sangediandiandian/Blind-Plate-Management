@@ -1,0 +1,153 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.WorkPackageTemplateRepository">
+
+    <!-- 基础结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.WorkPackageTemplate">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="template_no" property="templateNo" />
+        <result column="template_type" property="templateType" />
+        <result column="organization_id" property="organizationId" />
+        <result column="description" property="description" />
+        <result column="standard_duration" property="standardDuration" />
+        <result column="default_priority" property="defaultPriority" />
+        <result column="default_risk_level" property="defaultRiskLevel" />
+        <result column="template_content" property="templateContent" />
+        <result column="enabled" property="enabled" />
+        <result column="usage_count" property="usageCount" />
+        <result column="version" property="version" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, name, template_no, template_type, organization_id, description,
+        standard_duration, default_priority, default_risk_level, template_content,
+        enabled, usage_count, version, created_at, updated_at, created_by, updated_by, deleted
+    </sql>
+
+    <!-- 分页查询工作包模板（带关联信息） -->
+    <select id="selectTemplatesWithDetails" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List" />
+        FROM work_package_template
+        WHERE deleted = 0
+        <if test="request.name != null and request.name != ''">
+            AND name LIKE CONCAT('%', #{request.name}, '%')
+        </if>
+        <if test="request.packageTypes != null and request.packageTypes.size() > 0">
+            AND template_type IN
+            <foreach collection="request.packageTypes" item="type" open="(" separator="," close=")">
+                #{type}
+            </foreach>
+        </if>
+        <if test="request.organizationIds != null and request.organizationIds.size() > 0">
+            AND organization_id IN
+            <foreach collection="request.organizationIds" item="orgId" open="(" separator="," close=")">
+                #{orgId}
+            </foreach>
+        </if>
+        <if test="request.keyword != null and request.keyword != ''">
+            AND (name LIKE CONCAT('%', #{request.keyword}, '%') 
+                 OR template_no LIKE CONCAT('%', #{request.keyword}, '%')
+                 OR description LIKE CONCAT('%', #{request.keyword}, '%'))
+        </if>
+        ORDER BY 
+        <choose>
+            <when test="request.orderBy != null and request.orderBy != ''">
+                ${request.orderBy}
+            </when>
+            <otherwise>
+                created_at
+            </otherwise>
+        </choose>
+        <choose>
+            <when test="request.orderDirection != null and request.orderDirection == 'ASC'">
+                ASC
+            </when>
+            <otherwise>
+                DESC
+            </otherwise>
+        </choose>
+    </select>
+
+    <!-- 根据组织ID和类型查询可用的模板列表 -->
+    <select id="selectAvailableTemplates" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package_template
+        WHERE organization_id = #{organizationId} 
+          AND enabled = 1
+          AND deleted = 0
+        <if test="templateType != null and templateType != ''">
+            AND template_type = #{templateType}
+        </if>
+        ORDER BY usage_count DESC, created_at DESC
+    </select>
+
+    <!-- 根据模板类型查询模板列表 -->
+    <select id="selectByTemplateType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package_template
+        WHERE template_type = #{templateType} AND enabled = 1 AND deleted = 0
+        ORDER BY usage_count DESC, created_at DESC
+    </select>
+
+    <!-- 根据模板编号查询模板 -->
+    <select id="selectByTemplateNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package_template
+        WHERE template_no = #{templateNo} AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 增加模板使用次数 -->
+    <update id="incrementUsageCount">
+        UPDATE work_package_template 
+        SET usage_count = usage_count + 1,
+            updated_at = NOW()
+        WHERE id = #{templateId} AND deleted = 0
+    </update>
+
+    <!-- 获取最受欢迎的模板列表 -->
+    <select id="selectPopularTemplates" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM work_package_template
+        WHERE organization_id = #{organizationId} 
+          AND enabled = 1
+          AND deleted = 0
+        ORDER BY usage_count DESC, created_at DESC
+        <if test="limit != null and limit > 0">
+            LIMIT #{limit}
+        </if>
+    </select>
+
+    <!-- 生成模板编号 -->
+    <select id="generateTemplateNo" resultType="java.lang.String">
+        SELECT CONCAT(
+            'TPL-',
+            #{templateType}, 
+            '-',
+            DATE_FORMAT(NOW(), '%Y%m%d'),
+            '-',
+            LPAD(
+                COALESCE(
+                    (SELECT MAX(CAST(SUBSTRING_INDEX(template_no, '-', -1) AS UNSIGNED)) + 1
+                     FROM work_package_template 
+                     WHERE template_type = #{templateType}
+                       AND organization_id = #{organizationId}
+                       AND DATE(created_at) = CURDATE()
+                       AND deleted = 0), 
+                    1
+                ), 
+                4, 
+                '0'
+            )
+        ) as templateNo
+    </select>
+
+</mapper>

@@ -1,0 +1,132 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.InspectionTemplateRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.InspectionTemplate">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="name" property="name" jdbcType="VARCHAR"/>
+        <result column="description" property="description" jdbcType="VARCHAR"/>
+        <result column="organization_id" property="organizationId" jdbcType="VARCHAR"/>
+        <result column="level" property="level" jdbcType="VARCHAR"/>
+        <result column="type" property="type" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="created_by" property="createdBy" jdbcType="VARCHAR"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_by" property="updatedBy" jdbcType="VARCHAR"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, name, description, organization_id, level, type, status, 
+        created_by, created_at, updated_by, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.blindplate.service.entity.InspectionTemplate">
+        INSERT INTO inspection_template (
+            id, name, description, organization_id, level, type, status,
+            created_by, created_at, updated_by, updated_at
+        ) VALUES (
+            #{id}, #{name}, #{description}, #{organizationId}, #{level}, #{type}, #{status},
+            #{createdBy}, #{createdAt}, #{updatedBy}, #{updatedAt}
+        )
+    </insert>
+
+    <select id="findById" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inspection_template
+        WHERE id = #{id}
+    </select>
+
+    <update id="update" parameterType="com.blindplate.service.entity.InspectionTemplate">
+        UPDATE inspection_template
+        SET name = #{name},
+            description = #{description},
+            organization_id = #{organizationId},
+            level = #{level},
+            type = #{type},
+            status = #{status},
+            updated_by = #{updatedBy},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.String">
+        DELETE FROM inspection_template WHERE id = #{id}
+    </delete>
+
+    <select id="findByCondition" parameterType="com.blindplate.service.dto.InspectionTemplateQueryRequest" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inspection_template
+        <where>
+            <if test="organizationId != null and organizationId != ''">
+                AND organization_id = #{organizationId}
+            </if>
+            <if test="level != null and level != ''">
+                AND level = #{level}
+            </if>
+            <if test="type != null and type != ''">
+                AND type = #{type}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+        </where>
+        ORDER BY created_at DESC
+        <if test="pageSize != null and pageSize > 0">
+            LIMIT #{pageSize}
+            <if test="pageNum != null and pageNum > 0">
+                OFFSET #{(pageNum - 1) * pageSize}
+            </if>
+        </if>
+    </select>
+
+    <select id="findByOrganizationId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inspection_template
+        WHERE organization_id = #{organizationId}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findByLevelAndType" resultMap="BaseResultMap">
+        SELECT 
+        <include refid="Base_Column_List"/>
+        FROM inspection_template
+        WHERE level = #{level} AND type = #{type}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="existsByName" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM inspection_template
+        WHERE name = #{name} AND organization_id = #{organizationId}
+    </select>
+
+    <select id="countByCondition" parameterType="com.blindplate.service.dto.InspectionTemplateQueryRequest" resultType="int">
+        SELECT COUNT(1)
+        FROM inspection_template
+        <where>
+            <if test="organizationId != null and organizationId != ''">
+                AND organization_id = #{organizationId}
+            </if>
+            <if test="level != null and level != ''">
+                AND level = #{level}
+            </if>
+            <if test="type != null and type != ''">
+                AND type = #{type}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="name != null and name != ''">
+                AND name LIKE CONCAT('%', #{name}, '%')
+            </if>
+        </where>
+    </select>
+
+</mapper>

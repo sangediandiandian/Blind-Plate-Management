@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.PersonnelQualificationRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.PersonnelQualification">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="user_id" property="userId" jdbcType="VARCHAR"/>
+        <result column="qualification_type" property="qualificationType" jdbcType="VARCHAR"/>
+        <result column="qualification_name" property="qualificationName" jdbcType="VARCHAR"/>
+        <result column="qualification_no" property="qualificationNo" jdbcType="VARCHAR"/>
+        <result column="issuing_authority" property="issuingAuthority" jdbcType="VARCHAR"/>
+        <result column="issue_date" property="issueDate" jdbcType="DATE"/>
+        <result column="valid_from" property="validFrom" jdbcType="DATE"/>
+        <result column="valid_to" property="validTo" jdbcType="DATE"/>
+        <result column="qualification_level" property="qualificationLevel" jdbcType="VARCHAR"/>
+        <result column="applicable_specialty" property="applicableSpecialty" jdbcType="VARCHAR"/>
+        <result column="applicable_work_type" property="applicableWorkType" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="VARCHAR"/>
+        <result column="certificate_file_path" property="certificateFilePath" jdbcType="VARCHAR"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+        <result column="created_by" property="createdBy" jdbcType="VARCHAR"/>
+        <result column="updated_by" property="updatedBy" jdbcType="VARCHAR"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, user_id, qualification_type, qualification_name, qualification_no, issuing_authority,
+        issue_date, valid_from, valid_to, qualification_level, applicable_specialty, 
+        applicable_work_type, status, certificate_file_path, remarks, created_at, updated_at,
+        created_by, updated_by, deleted
+    </sql>
+
+    <select id="findByUserId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM personnel_qualification
+        WHERE user_id = #{userId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findByQualificationType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM personnel_qualification
+        WHERE qualification_type = #{qualificationType}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findByApplicableSpecialty" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM personnel_qualification
+        WHERE applicable_specialty = #{applicableSpecialty}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findByApplicableWorkType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM personnel_qualification
+        WHERE applicable_work_type = #{applicableWorkType}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findExpiringSoon" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM personnel_qualification
+        WHERE valid_to BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL #{days} DAY)
+        AND status = 'VALID'
+        AND deleted = 0
+        ORDER BY valid_to ASC
+    </select>
+
+    <select id="findExpired" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM personnel_qualification
+        WHERE valid_to &lt; CURDATE()
+        AND status = 'VALID'
+        AND deleted = 0
+        ORDER BY valid_to DESC
+    </select>
+
+    <select id="hasValidQualification" resultType="boolean">
+        SELECT COUNT(1) > 0
+        FROM personnel_qualification
+        WHERE user_id = #{userId}
+        AND status = 'VALID'
+        AND valid_to >= CURDATE()
+        AND deleted = 0
+        <if test="qualificationType != null and qualificationType != ''">
+            AND qualification_type = #{qualificationType}
+        </if>
+        <if test="applicableSpecialty != null and applicableSpecialty != ''">
+            AND applicable_specialty = #{applicableSpecialty}
+        </if>
+        <if test="applicableWorkType != null and applicableWorkType != ''">
+            AND applicable_work_type = #{applicableWorkType}
+        </if>
+    </select>
+
+    <select id="findValidQualificationsByUserIdAndType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM personnel_qualification
+        WHERE user_id = #{userId}
+        AND qualification_type = #{qualificationType}
+        AND status = 'VALID'
+        AND valid_to >= CURDATE()
+        AND deleted = 0
+        ORDER BY valid_to DESC
+    </select>
+
+</mapper>

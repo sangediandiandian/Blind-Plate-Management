@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.WorkGroupMemberRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.WorkGroupMember">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="work_group_id" property="workGroupId" jdbcType="VARCHAR"/>
+        <result column="user_id" property="userId" jdbcType="VARCHAR"/>
+        <result column="role" property="role" jdbcType="VARCHAR"/>
+        <result column="skills" property="skills" jdbcType="VARCHAR"/>
+        <result column="certifications" property="certifications" jdbcType="VARCHAR"/>
+        <result column="joined_at" property="joinedAt" jdbcType="TIMESTAMP"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+        <result column="created_by" property="createdBy" jdbcType="VARCHAR"/>
+        <result column="updated_by" property="updatedBy" jdbcType="VARCHAR"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, work_group_id, user_id, role, skills, certifications, joined_at, 
+        status, created_at, updated_at, created_by, updated_by
+    </sql>
+
+    <select id="findByWorkGroupId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM work_group_member
+        WHERE work_group_id = #{workGroupId}
+        ORDER BY joined_at ASC
+    </select>
+
+    <select id="findByUserId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM work_group_member
+        WHERE user_id = #{userId}
+        ORDER BY joined_at DESC
+    </select>
+
+    <select id="findByWorkGroupIdAndUserId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM work_group_member
+        WHERE work_group_id = #{workGroupId}
+        AND user_id = #{userId}
+        LIMIT 1
+    </select>
+
+    <delete id="deleteByWorkGroupId">
+        DELETE FROM work_group_member
+        WHERE work_group_id = #{workGroupId}
+    </delete>
+
+    <insert id="batchInsert">
+        INSERT INTO work_group_member (
+            id, work_group_id, user_id, role, skills, certifications, 
+            joined_at, status, created_at, updated_at, created_by, updated_by
+        ) VALUES
+        <foreach collection="members" item="member" separator=",">
+            (
+                #{member.id}, #{member.workGroupId}, #{member.userId}, #{member.role},
+                #{member.skills}, #{member.certifications}, #{member.joinedAt}, #{member.status},
+                #{member.createdAt}, #{member.updatedAt}, #{member.createdBy}, #{member.updatedBy}
+            )
+        </foreach>
+    </insert>
+
+</mapper>

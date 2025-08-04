@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.FlangePointRepository">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.FlangePoint">
+        <id column="id" property="id" />
+        <result column="flange_no" property="flangeNo" />
+        <result column="flange_name" property="flangeName" />
+        <result column="organization_id" property="organizationId" />
+        <result column="unit_name" property="unitName" />
+        <result column="system_name" property="systemName" />
+        <result column="pipeline_no" property="pipelineNo" />
+        <result column="pipeline_name" property="pipelineName" />
+        <result column="medium_name" property="mediumName" />
+        <result column="design_pressure" property="designPressure" />
+        <result column="design_temperature" property="designTemperature" />
+        <result column="flange_spec" property="flangeSpec" />
+        <result column="flange_grade" property="flangeGrade" />
+        <result column="flange_material" property="flangeMaterial" />
+        <result column="blind_plate_type" property="blindPlateType" />
+        <result column="blind_plate_spec" property="blindPlateSpec" />
+        <result column="blind_plate_material" property="blindPlateMaterial" />
+        <result column="location_desc" property="locationDesc" />
+        <result column="coordinate_x" property="coordinateX" />
+        <result column="coordinate_y" property="coordinateY" />
+        <result column="diagram_id" property="diagramId" />
+        <result column="element_id" property="elementId" />
+        <result column="remarks" property="remarks" />
+        <result column="status" property="status" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, flange_no, flange_name, organization_id, unit_name, system_name,
+        pipeline_no, pipeline_name, medium_name, design_pressure, design_temperature,
+        flange_spec, flange_grade, flange_material, blind_plate_type, blind_plate_spec,
+        blind_plate_material, location_desc, coordinate_x, coordinate_y, diagram_id,
+        element_id, remarks, status, created_at, updated_at, created_by, updated_by, deleted
+    </sql>
+
+    <!-- 根据组织ID查询法兰副点位列表 -->
+    <select id="selectByOrganizationId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM flange_point
+        WHERE organization_id = #{organizationId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据流程图ID查询法兰副点位列表 -->
+    <select id="selectByDiagramId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM flange_point
+        WHERE diagram_id = #{diagramId}
+        AND deleted = 0
+        ORDER BY coordinate_x, coordinate_y
+    </select>
+
+    <!-- 根据管线编号查询法兰副点位列表 -->
+    <select id="selectByPipelineNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM flange_point
+        WHERE pipeline_no = #{pipelineNo}
+        AND deleted = 0
+        ORDER BY flange_no
+    </select>
+
+    <!-- 分页查询法兰副点位 -->
+    <select id="selectPageWithConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM flange_point
+        WHERE deleted = 0
+        <if test="organizationId != null and organizationId != ''">
+            AND organization_id = #{organizationId}
+        </if>
+        <if test="unitName != null and unitName != ''">
+            AND unit_name LIKE CONCAT('%', #{unitName}, '%')
+        </if>
+        <if test="systemName != null and systemName != ''">
+            AND system_name LIKE CONCAT('%', #{systemName}, '%')
+        </if>
+        <if test="flangeNo != null and flangeNo != ''">
+            AND flange_no LIKE CONCAT('%', #{flangeNo}, '%')
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据法兰副编号查询 -->
+    <select id="selectByFlangeNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM flange_point
+        WHERE flange_no = #{flangeNo}
+        AND organization_id = #{organizationId}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 批量插入法兰副点位 -->
+    <insert id="batchInsert">
+        INSERT INTO flange_point (
+            id, flange_no, flange_name, organization_id, unit_name, system_name,
+            pipeline_no, pipeline_name, medium_name, design_pressure, design_temperature,
+            flange_spec, flange_grade, flange_material, blind_plate_type, blind_plate_spec,
+            blind_plate_material, location_desc, coordinate_x, coordinate_y, diagram_id,
+            element_id, remarks, status, created_at, updated_at, created_by, updated_by, deleted
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (
+                #{item.id}, #{item.flangeNo}, #{item.flangeName}, #{item.organizationId},
+                #{item.unitName}, #{item.systemName}, #{item.pipelineNo}, #{item.pipelineName},
+                #{item.mediumName}, #{item.designPressure}, #{item.designTemperature},
+                #{item.flangeSpec}, #{item.flangeGrade}, #{item.flangeMaterial},
+                #{item.blindPlateType}, #{item.blindPlateSpec}, #{item.blindPlateMaterial},
+                #{item.locationDesc}, #{item.coordinateX}, #{item.coordinateY},
+                #{item.diagramId}, #{item.elementId}, #{item.remarks}, #{item.status},
+                #{item.createdAt}, #{item.updatedAt}, #{item.createdBy}, #{item.updatedBy}, #{item.deleted}
+            )
+        </foreach>
+    </insert>
+
+    <!-- 根据坐标范围查询法兰副点位 -->
+    <select id="selectByCoordinateRange" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM flange_point
+        WHERE diagram_id = #{diagramId}
+        AND coordinate_x BETWEEN #{minX} AND #{maxX}
+        AND coordinate_y BETWEEN #{minY} AND #{maxY}
+        AND deleted = 0
+        ORDER BY coordinate_x, coordinate_y
+    </select>
+
+</mapper>

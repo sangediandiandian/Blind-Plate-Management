@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.DiagramRepository">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.Diagram">
+        <id column="id" property="id" />
+        <result column="name" property="name" />
+        <result column="organization_id" property="organizationId" />
+        <result column="type" property="type" />
+        <result column="version" property="version" />
+        <result column="svg_data" property="svgData" />
+        <result column="pdf_url" property="pdfUrl" />
+        <result column="original_file_url" property="originalFileUrl" />
+        <result column="original_file_type" property="originalFileType" />
+        <result column="description" property="description" />
+        <result column="library_id" property="libraryId" />
+        <result column="status" property="status" />
+        <result column="is_template" property="isTemplate" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 带关联信息的结果映射 -->
+    <resultMap id="DiagramWithAssociationsResultMap" type="com.blindplate.service.entity.Diagram" extends="BaseResultMap">
+        <association property="organization" javaType="com.blindplate.service.entity.Organization">
+            <id column="org_id" property="id" />
+            <result column="org_name" property="name" />
+            <result column="org_type" property="type" />
+        </association>
+        <association property="library" javaType="com.blindplate.service.entity.DiagramLibrary">
+            <id column="lib_id" property="id" />
+            <result column="lib_name" property="name" />
+            <result column="lib_type" property="type" />
+        </association>
+    </resultMap>
+
+    <!-- 查询流程图及其关联信息 -->
+    <select id="findDiagramWithAssociations" parameterType="string" resultMap="DiagramWithAssociationsResultMap">
+        SELECT 
+            d.*,
+            o.id as org_id,
+            o.name as org_name,
+            o.type as org_type,
+            dl.id as lib_id,
+            dl.name as lib_name,
+            dl.type as lib_type
+        FROM diagram d
+        LEFT JOIN organization o ON d.organization_id = o.id
+        LEFT JOIN diagram_library dl ON d.library_id = dl.id
+        WHERE d.id = #{id} AND d.deleted = 0
+    </select>
+
+    <!-- 分页查询流程图列表 -->
+    <select id="findDiagramsWithPagination" resultMap="DiagramWithAssociationsResultMap">
+        SELECT 
+            d.*,
+            o.id as org_id,
+            o.name as org_name,
+            o.type as org_type,
+            dl.id as lib_id,
+            dl.name as lib_name,
+            dl.type as lib_type
+        FROM diagram d
+        LEFT JOIN organization o ON d.organization_id = o.id
+        LEFT JOIN diagram_library dl ON d.library_id = dl.id
+        WHERE d.deleted = 0
+        <if test="organizationId != null and organizationId != ''">
+            AND d.organization_id = #{organizationId}
+        </if>
+        <if test="type != null and type != ''">
+            AND d.type = #{type}
+        </if>
+        <if test="libraryId != null and libraryId != ''">
+            AND d.library_id = #{libraryId}
+        </if>
+        <if test="name != null and name != ''">
+            AND d.name LIKE CONCAT('%', #{name}, '%')
+        </if>
+        <if test="isTemplate != null">
+            AND d.is_template = #{isTemplate}
+        </if>
+        ORDER BY d.created_at DESC
+    </select>
+
+    <!-- 批量插入流程图元素关联 -->
+    <insert id="batchInsertElementAssociations">
+        INSERT INTO diagram_element_association (diagram_id, element_id, association_type, created_at)
+        VALUES
+        <foreach collection="associations" item="item" separator=",">
+            (#{item.diagramId}, #{item.elementId}, #{item.associationType}, NOW())
+        </foreach>
+    </insert>
+
+</mapper>

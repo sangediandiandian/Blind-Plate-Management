@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.ApprovalFlowRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.ApprovalFlow">
+        <id column="id" property="id" />
+        <result column="flow_name" property="flowName" />
+        <result column="flow_code" property="flowCode" />
+        <result column="flow_type" property="flowType" />
+        <result column="organization_id" property="organizationId" />
+        <result column="description" property="description" />
+        <result column="status" property="status" />
+        <result column="created_by" property="createdBy" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, flow_name, flow_code, flow_type, organization_id, description, status,
+        created_by, created_at, updated_by, updated_at
+    </sql>
+
+    <select id="selectByFlowTypeAndOrganization" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM approval_flow
+        WHERE flow_type = #{flowType}
+        AND organization_id = #{organizationId}
+        AND status = 'ACTIVE'
+        ORDER BY created_at DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectByOrganizationId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM approval_flow
+        WHERE organization_id = #{organizationId}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectActiveFlows" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM approval_flow
+        WHERE organization_id = #{organizationId}
+        AND status = 'ACTIVE'
+        ORDER BY flow_type, created_at DESC
+    </select>
+
+</mapper>

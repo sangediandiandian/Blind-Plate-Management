@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.BlindPlatePlanRepository">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.BlindPlatePlan">
+        <id column="id" property="id" />
+        <result column="plan_no" property="planNo" />
+        <result column="work_package_id" property="workPackageId" />
+        <result column="diagram_element_id" property="diagramElementId" />
+        <result column="flange_point_id" property="flangePointId" />
+        <result column="blind_point_name" property="blindPointName" />
+        <result column="blind_point_description" property="blindPointDescription" />
+        <result column="operation_type" property="operationType" />
+        <result column="blind_plate_type" property="blindPlateType" />
+        <result column="blind_plate_spec" property="blindPlateSpec" />
+        <result column="pipeline_no" property="pipelineNo" />
+        <result column="pipeline_spec" property="pipelineSpec" />
+        <result column="medium_name" property="mediumName" />
+        <result column="working_pressure" property="workingPressure" />
+        <result column="working_temperature" property="workingTemperature" />
+        <result column="planned_start_time" property="plannedStartTime" />
+        <result column="planned_end_time" property="plannedEndTime" />
+        <result column="priority" property="priority" />
+        <result column="risk_level" property="riskLevel" />
+        <result column="safety_notes" property="safetyNotes" />
+        <result column="work_requirements" property="workRequirements" />
+        <result column="acceptance_criteria" property="acceptanceCriteria" />
+        <result column="qr_code" property="qrCode" />
+        <result column="status" property="status" />
+        <result column="remarks" property="remarks" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, plan_no, work_package_id, diagram_element_id, flange_point_id,
+        blind_point_name, blind_point_description, operation_type, blind_plate_type,
+        blind_plate_spec, pipeline_no, pipeline_spec, medium_name, working_pressure,
+        working_temperature, planned_start_time, planned_end_time, priority, risk_level,
+        safety_notes, work_requirements, acceptance_criteria, qr_code, status, remarks,
+        created_at, updated_at, created_by, updated_by, deleted
+    </sql>
+
+    <!-- 根据工作包ID查询盲板计划列表 -->
+    <select id="selectByWorkPackageId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_plan
+        WHERE work_package_id = #{workPackageId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据图元ID查询关联的盲板计划列表 -->
+    <select id="selectByDiagramElementId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_plan
+        WHERE diagram_element_id = #{elementId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据法兰副点位ID查询盲板计划列表 -->
+    <select id="selectByFlangePointId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate_plan
+        WHERE flange_point_id = #{flangePointId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 查询工作包下指定状态的盲板计划数量 -->
+    <select id="countByWorkPackageIdAndStatus" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM blind_plate_plan
+        WHERE work_package_id = #{workPackageId}
+        AND status = #{status}
+        AND deleted = 0
+    </select>
+
+    <!-- 批量更新盲板计划状态 -->
+    <update id="batchUpdateStatus">
+        UPDATE blind_plate_plan
+        SET status = #{status},
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE id IN
+        <foreach collection="planIds" item="planId" open="(" separator="," close=")">
+            #{planId}
+        </foreach>
+        AND deleted = 0
+    </update>
+
+    <!-- 批量删除盲板计划 -->
+    <update id="batchDelete">
+        UPDATE blind_plate_plan
+        SET deleted = 1,
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE id IN
+        <foreach collection="planIds" item="planId" open="(" separator="," close=")">
+            #{planId}
+        </foreach>
+        AND deleted = 0
+    </update>
+
+    <!-- 生成计划编号 -->
+    <select id="generatePlanNo" resultType="java.lang.String">
+        SELECT CONCAT(
+            #{operationType}, '-',
+            DATE_FORMAT(NOW(), '%Y%m%d'), '-',
+            LPAD(
+                COALESCE(
+                    (SELECT MAX(CAST(SUBSTRING_INDEX(plan_no, '-', -1) AS UNSIGNED)) + 1
+                     FROM blind_plate_plan
+                     WHERE work_package_id = #{workPackageId}
+                     AND operation_type = #{operationType}
+                     AND DATE(created_at) = CURDATE()
+                     AND deleted = 0), 1
+                ), 3, '0'
+            )
+        ) AS plan_no
+    </select>
+
+    <!-- 检查图元是否已关联计划 -->
+    <select id="existsByElementIdAndWorkPackageId" resultType="java.lang.Boolean">
+        SELECT COUNT(*) > 0
+        FROM blind_plate_plan
+        WHERE diagram_element_id = #{elementId}
+        AND work_package_id = #{workPackageId}
+        AND deleted = 0
+    </select>
+
+</mapper>

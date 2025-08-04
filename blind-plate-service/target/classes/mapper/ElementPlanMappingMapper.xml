@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.ElementPlanMappingRepository">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.ElementPlanMapping">
+        <id column="id" property="id" />
+        <result column="diagram_element_id" property="diagramElementId" />
+        <result column="blind_plate_plan_id" property="blindPlatePlanId" />
+        <result column="work_package_id" property="workPackageId" />
+        <result column="mapping_type" property="mappingType" />
+        <result column="mapping_status" property="mappingStatus" />
+        <result column="mapping_description" property="mappingDescription" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, diagram_element_id, blind_plate_plan_id, work_package_id,
+        mapping_type, mapping_status, mapping_description,
+        created_at, updated_at, created_by, updated_by, deleted
+    </sql>
+
+    <!-- 根据工作包ID查询映射关系列表 -->
+    <select id="selectByWorkPackageId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM element_plan_mapping
+        WHERE work_package_id = #{workPackageId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据图元ID查询映射关系列表 -->
+    <select id="selectByDiagramElementId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM element_plan_mapping
+        WHERE diagram_element_id = #{elementId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据计划ID查询映射关系列表 -->
+    <select id="selectByBlindPlatePlanId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM element_plan_mapping
+        WHERE blind_plate_plan_id = #{planId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据图元ID和计划ID查询映射关系 -->
+    <select id="selectByElementIdAndPlanId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM element_plan_mapping
+        WHERE diagram_element_id = #{elementId}
+        AND blind_plate_plan_id = #{planId}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 检查映射关系是否存在 -->
+    <select id="existsByElementIdAndPlanId" resultType="java.lang.Boolean">
+        SELECT COUNT(*) > 0
+        FROM element_plan_mapping
+        WHERE diagram_element_id = #{elementId}
+        AND blind_plate_plan_id = #{planId}
+        AND deleted = 0
+    </select>
+
+    <!-- 批量创建映射关系 -->
+    <insert id="batchInsert">
+        INSERT INTO element_plan_mapping (
+            id, diagram_element_id, blind_plate_plan_id, work_package_id,
+            mapping_type, mapping_status, mapping_description,
+            created_at, updated_at, created_by, updated_by, deleted
+        ) VALUES
+        <foreach collection="mappings" item="mapping" separator=",">
+            (
+                #{mapping.id}, #{mapping.diagramElementId}, #{mapping.blindPlatePlanId},
+                #{mapping.workPackageId}, #{mapping.mappingType}, #{mapping.mappingStatus},
+                #{mapping.mappingDescription}, NOW(), NOW(), #{mapping.createdBy},
+                #{mapping.updatedBy}, 0
+            )
+        </foreach>
+    </insert>
+
+    <!-- 批量删除映射关系 -->
+    <update id="batchDelete">
+        UPDATE element_plan_mapping
+        SET deleted = 1,
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE id IN
+        <foreach collection="mappingIds" item="mappingId" open="(" separator="," close=")">
+            #{mappingId}
+        </foreach>
+        AND deleted = 0
+    </update>
+
+    <!-- 根据工作包ID删除所有映射关系 -->
+    <update id="deleteByWorkPackageId">
+        UPDATE element_plan_mapping
+        SET deleted = 1,
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE work_package_id = #{workPackageId}
+        AND deleted = 0
+    </update>
+
+    <!-- 根据计划ID删除映射关系 -->
+    <update id="deleteByBlindPlatePlanId">
+        UPDATE element_plan_mapping
+        SET deleted = 1,
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE blind_plate_plan_id = #{planId}
+        AND deleted = 0
+    </update>
+
+</mapper>

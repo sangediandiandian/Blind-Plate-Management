@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.LedgerHistoryRepository">
+
+    <!-- 基础结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.LedgerHistory">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="ledger_id" property="ledgerId" jdbcType="VARCHAR"/>
+        <result column="operation_record_id" property="operationRecordId" jdbcType="VARCHAR"/>
+        <result column="change_type" property="changeType" jdbcType="VARCHAR"/>
+        <result column="field_name" property="fieldName" jdbcType="VARCHAR"/>
+        <result column="old_value" property="oldValue" jdbcType="VARCHAR"/>
+        <result column="new_value" property="newValue" jdbcType="VARCHAR"/>
+        <result column="change_reason" property="changeReason" jdbcType="VARCHAR"/>
+        <result column="change_description" property="changeDescription" jdbcType="VARCHAR"/>
+        <result column="changed_by" property="changedBy" jdbcType="VARCHAR"/>
+        <result column="changed_by_name" property="changedByName" jdbcType="VARCHAR"/>
+        <result column="changed_at" property="changedAt" jdbcType="TIMESTAMP"/>
+        <result column="change_source" property="changeSource" jdbcType="VARCHAR"/>
+        <result column="old_operation_status" property="oldOperationStatus" jdbcType="VARCHAR"/>
+        <result column="new_operation_status" property="newOperationStatus" jdbcType="VARCHAR"/>
+        <result column="old_acceptance_status" property="oldAcceptanceStatus" jdbcType="VARCHAR"/>
+        <result column="new_acceptance_status" property="newAcceptanceStatus" jdbcType="VARCHAR"/>
+        <result column="data_snapshot" property="dataSnapshot" jdbcType="VARCHAR"/>
+        <result column="organization_id" property="organizationId" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+        <result column="created_by" property="createdBy" jdbcType="VARCHAR"/>
+        <result column="updated_by" property="updatedBy" jdbcType="VARCHAR"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, ledger_id, operation_record_id, change_type, field_name, old_value, new_value,
+        change_reason, change_description, changed_by, changed_by_name, changed_at, change_source,
+        old_operation_status, new_operation_status, old_acceptance_status, new_acceptance_status,
+        data_snapshot, organization_id, status, created_at, updated_at, created_by, updated_by, deleted
+    </sql>
+
+    <!-- 根据台账ID查询历史记录列表 -->
+    <select id="selectByLedgerId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM ledger_history
+        WHERE ledger_id = #{ledgerId} AND deleted = 0
+        ORDER BY changed_at DESC
+    </select>
+
+    <!-- 根据作业记录ID查询历史记录列表 -->
+    <select id="selectByOperationRecordId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM ledger_history
+        WHERE operation_record_id = #{operationRecordId} AND deleted = 0
+        ORDER BY changed_at DESC
+    </select>
+
+    <!-- 根据变更人员ID查询历史记录列表 -->
+    <select id="selectByChangedBy" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM ledger_history
+        WHERE changed_by = #{changedBy} AND deleted = 0
+        ORDER BY changed_at DESC
+    </select>
+
+    <!-- 分页查询历史记录 -->
+    <select id="selectPageWithConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM ledger_history
+        WHERE deleted = 0
+        <if test="organizationId != null and organizationId != ''">
+            AND organization_id = #{organizationId}
+        </if>
+        <if test="ledgerId != null and ledgerId != ''">
+            AND ledger_id = #{ledgerId}
+        </if>
+        <if test="changeType != null and changeType != ''">
+            AND change_type = #{changeType}
+        </if>
+        <if test="changedBy != null and changedBy != ''">
+            AND changed_by = #{changedBy}
+        </if>
+        <if test="startTime != null">
+            AND changed_at >= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND changed_at &lt;= #{endTime}
+        </if>
+        ORDER BY changed_at DESC
+    </select>
+
+    <!-- 查询指定时间范围内的历史记录 -->
+    <select id="selectByTimeRange" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM ledger_history
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        AND changed_at >= #{startTime} AND changed_at &lt;= #{endTime}
+        ORDER BY changed_at DESC
+    </select>
+
+    <!-- 查询台账的最新历史记录 -->
+    <select id="selectLatestByLedgerId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM ledger_history
+        WHERE ledger_id = #{ledgerId} AND deleted = 0
+        ORDER BY changed_at DESC
+        LIMIT 1
+    </select>
+
+    <!-- 查询台账的状态变更历史 -->
+    <select id="selectStatusChangesByLedgerId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM ledger_history
+        WHERE ledger_id = #{ledgerId} AND deleted = 0
+        AND change_type = '状态变更'
+        ORDER BY changed_at DESC
+    </select>
+
+    <!-- 统计各变更类型的历史记录数量 -->
+    <select id="countByChangeType" resultType="java.util.Map">
+        SELECT change_type as changeType, COUNT(*) as count
+        FROM ledger_history
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        GROUP BY change_type
+        ORDER BY count DESC
+    </select>
+
+    <!-- 统计各变更人员的历史记录数量 -->
+    <select id="countByChangedBy" resultType="java.util.Map">
+        SELECT changed_by as changedBy, changed_by_name as changedByName, COUNT(*) as count
+        FROM ledger_history
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        GROUP BY changed_by, changed_by_name
+        ORDER BY count DESC
+    </select>
+
+    <!-- 批量插入历史记录 -->
+    <insert id="batchInsert">
+        INSERT INTO ledger_history (
+            id, ledger_id, operation_record_id, change_type, field_name, old_value, new_value,
+            change_reason, change_description, changed_by, changed_by_name, changed_at, change_source,
+            old_operation_status, new_operation_status, old_acceptance_status, new_acceptance_status,
+            data_snapshot, organization_id, status, created_at, updated_at, created_by, updated_by, deleted
+        ) VALUES
+        <foreach collection="historyList" item="item" separator=",">
+            (
+                #{item.id}, #{item.ledgerId}, #{item.operationRecordId}, #{item.changeType},
+                #{item.fieldName}, #{item.oldValue}, #{item.newValue}, #{item.changeReason},
+                #{item.changeDescription}, #{item.changedBy}, #{item.changedByName}, #{item.changedAt},
+                #{item.changeSource}, #{item.oldOperationStatus}, #{item.newOperationStatus},
+                #{item.oldAcceptanceStatus}, #{item.newAcceptanceStatus}, #{item.dataSnapshot},
+                #{item.organizationId}, #{item.status}, #{item.createdAt}, #{item.updatedAt},
+                #{item.createdBy}, #{item.updatedBy}, #{item.deleted}
+            )
+        </foreach>
+    </insert>
+
+</mapper>

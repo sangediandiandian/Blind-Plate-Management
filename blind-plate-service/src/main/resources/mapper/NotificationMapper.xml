@@ -1,0 +1,167 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.NotificationRepository">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.Notification">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="recipient_id" property="recipientId" jdbcType="VARCHAR"/>
+        <result column="recipient_name" property="recipientName" jdbcType="VARCHAR"/>
+        <result column="type" property="type" jdbcType="VARCHAR"/>
+        <result column="title" property="title" jdbcType="VARCHAR"/>
+        <result column="content" property="content" jdbcType="LONGVARCHAR"/>
+        <result column="business_id" property="businessId" jdbcType="VARCHAR"/>
+        <result column="business_type" property="businessType" jdbcType="VARCHAR"/>
+        <result column="instance_id" property="instanceId" jdbcType="VARCHAR"/>
+        <result column="channel" property="channel" jdbcType="VARCHAR"/>
+        <result column="is_read" property="isRead" jdbcType="BOOLEAN"/>
+        <result column="priority" property="priority" jdbcType="VARCHAR"/>
+        <result column="params" property="params" jdbcType="LONGVARCHAR"/>
+        <result column="send_status" property="sendStatus" jdbcType="VARCHAR"/>
+        <result column="sent_at" property="sentAt" jdbcType="TIMESTAMP"/>
+        <result column="read_at" property="readAt" jdbcType="TIMESTAMP"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, recipient_id, recipient_name, type, title, content, business_id, business_type,
+        instance_id, channel, is_read, priority, params, send_status, sent_at, read_at,
+        created_at, updated_at
+    </sql>
+
+    <!-- 分页查询通知 -->
+    <select id="selectByCondition" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM notification
+        <where>
+            <if test="req.recipientId != null and req.recipientId != ''">
+                AND recipient_id = #{req.recipientId}
+            </if>
+            <if test="req.types != null and req.types.size() > 0">
+                AND type IN
+                <foreach collection="req.types" item="type" open="(" separator="," close=")">
+                    #{type}
+                </foreach>
+            </if>
+            <if test="req.isRead != null">
+                AND is_read = #{req.isRead}
+            </if>
+            <if test="req.businessType != null and req.businessType != ''">
+                AND business_type = #{req.businessType}
+            </if>
+            <if test="req.priority != null and req.priority != ''">
+                AND priority = #{req.priority}
+            </if>
+            <if test="req.startTime != null">
+                AND created_at >= #{req.startTime}
+            </if>
+            <if test="req.endTime != null">
+                AND created_at &lt;= #{req.endTime}
+            </if>
+        </where>
+        ORDER BY is_read ASC, created_at DESC
+    </select>
+
+    <!-- 查询用户未读通知数量 -->
+    <select id="countUnreadByRecipient" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM notification
+        WHERE recipient_id = #{recipientId}
+          AND is_read = false
+    </select>
+
+    <!-- 查询用户未读通知数量（按类型） -->
+    <select id="countUnreadByRecipientAndTypes" resultType="java.lang.Long">
+        SELECT COUNT(*)
+        FROM notification
+        WHERE recipient_id = #{recipientId}
+          AND is_read = false
+        <if test="types != null and types.size() > 0">
+            AND type IN
+            <foreach collection="types" item="type" open="(" separator="," close=")">
+                #{type}
+            </foreach>
+        </if>
+    </select>
+
+    <!-- 标记通知为已读 -->
+    <update id="markAsRead">
+        UPDATE notification
+        SET is_read = true,
+            read_at = #{readAt},
+            updated_at = #{readAt}
+        WHERE id = #{id}
+    </update>
+
+    <!-- 批量标记通知为已读 -->
+    <update id="batchMarkAsRead">
+        UPDATE notification
+        SET is_read = true,
+            read_at = #{readAt},
+            updated_at = #{readAt}
+        WHERE recipient_id = #{recipientId}
+          AND id IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+    </update>
+
+    <!-- 标记用户所有通知为已读 -->
+    <update id="markAllAsRead">
+        UPDATE notification
+        SET is_read = true,
+            read_at = #{readAt},
+            updated_at = #{readAt}
+        WHERE recipient_id = #{recipientId}
+          AND is_read = false
+    </update>
+
+    <!-- 查询待发送的通知 -->
+    <select id="selectPendingNotifications" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM notification
+        WHERE send_status = 'PENDING'
+        ORDER BY priority DESC, created_at ASC
+        LIMIT 100
+    </select>
+
+    <!-- 更新发送状态 -->
+    <update id="updateSendStatus">
+        UPDATE notification
+        SET send_status = #{sendStatus},
+            sent_at = #{sentAt},
+            updated_at = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <!-- 删除过期通知 -->
+    <delete id="deleteExpiredNotifications">
+        DELETE FROM notification
+        WHERE created_at &lt; #{expireTime}
+          AND is_read = true
+    </delete>
+
+    <!-- 查询业务相关的通知 -->
+    <select id="selectByBusiness" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM notification
+        WHERE business_id = #{businessId}
+          AND business_type = #{businessType}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 查询审批实例相关的通知 -->
+    <select id="selectByInstance" resultMap="BaseResultMap">
+        SELECT
+        <include refid="Base_Column_List"/>
+        FROM notification
+        WHERE instance_id = #{instanceId}
+        ORDER BY created_at DESC
+    </select>
+
+</mapper>

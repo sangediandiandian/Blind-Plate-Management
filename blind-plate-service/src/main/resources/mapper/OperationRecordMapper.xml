@@ -1,0 +1,158 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.OperationRecordRepository">
+
+    <!-- 基础结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.OperationRecord">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="ledger_id" property="ledgerId" jdbcType="VARCHAR"/>
+        <result column="work_package_id" property="workPackageId" jdbcType="VARCHAR"/>
+        <result column="operation_plan_id" property="operationPlanId" jdbcType="VARCHAR"/>
+        <result column="operation_type" property="operationType" jdbcType="VARCHAR"/>
+        <result column="operation_status" property="operationStatus" jdbcType="VARCHAR"/>
+        <result column="operation_node" property="operationNode" jdbcType="VARCHAR"/>
+        <result column="operator_id" property="operatorId" jdbcType="VARCHAR"/>
+        <result column="operator_name" property="operatorName" jdbcType="VARCHAR"/>
+        <result column="inspector_id" property="inspectorId" jdbcType="VARCHAR"/>
+        <result column="inspector_name" property="inspectorName" jdbcType="VARCHAR"/>
+        <result column="start_time" property="startTime" jdbcType="TIMESTAMP"/>
+        <result column="end_time" property="endTime" jdbcType="TIMESTAMP"/>
+        <result column="operation_location" property="operationLocation" jdbcType="VARCHAR"/>
+        <result column="operation_description" property="operationDescription" jdbcType="VARCHAR"/>
+        <result column="operation_result" property="operationResult" jdbcType="VARCHAR"/>
+        <result column="photo_urls" property="photoUrls" jdbcType="VARCHAR"/>
+        <result column="signature_data" property="signatureData" jdbcType="VARCHAR"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="quality_check_result" property="qualityCheckResult" jdbcType="VARCHAR"/>
+        <result column="safety_check_result" property="safetyCheckResult" jdbcType="VARCHAR"/>
+        <result column="exception_info" property="exceptionInfo" jdbcType="VARCHAR"/>
+        <result column="organization_id" property="organizationId" jdbcType="VARCHAR"/>
+        <result column="status" property="status" jdbcType="INTEGER"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+        <result column="created_by" property="createdBy" jdbcType="VARCHAR"/>
+        <result column="updated_by" property="updatedBy" jdbcType="VARCHAR"/>
+        <result column="deleted" property="deleted" jdbcType="INTEGER"/>
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, ledger_id, work_package_id, operation_plan_id, operation_type, operation_status,
+        operation_node, operator_id, operator_name, inspector_id, inspector_name,
+        start_time, end_time, operation_location, operation_description, operation_result,
+        photo_urls, signature_data, remarks, quality_check_result, safety_check_result,
+        exception_info, organization_id, status, created_at, updated_at, created_by, updated_by, deleted
+    </sql>
+
+    <!-- 根据台账ID查询作业记录列表 -->
+    <select id="selectByLedgerId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM operation_record
+        WHERE ledger_id = #{ledgerId} AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据工作包ID查询作业记录列表 -->
+    <select id="selectByWorkPackageId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM operation_record
+        WHERE work_package_id = #{workPackageId} AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据操作人员ID查询作业记录列表 -->
+    <select id="selectByOperatorId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM operation_record
+        WHERE operator_id = #{operatorId} AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 分页查询作业记录 -->
+    <select id="selectPageWithConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM operation_record
+        WHERE deleted = 0
+        <if test="organizationId != null and organizationId != ''">
+            AND organization_id = #{organizationId}
+        </if>
+        <if test="operationType != null and operationType != ''">
+            AND operation_type = #{operationType}
+        </if>
+        <if test="operationStatus != null and operationStatus != ''">
+            AND operation_status = #{operationStatus}
+        </if>
+        <if test="operatorId != null and operatorId != ''">
+            AND operator_id = #{operatorId}
+        </if>
+        <if test="startTime != null">
+            AND created_at >= #{startTime}
+        </if>
+        <if test="endTime != null">
+            AND created_at &lt;= #{endTime}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 查询指定时间范围内的作业记录 -->
+    <select id="selectByTimeRange" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM operation_record
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        AND created_at >= #{startTime} AND created_at &lt;= #{endTime}
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 查询进行中的作业记录 -->
+    <select id="selectInProgressRecords" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM operation_record
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        AND operation_status = '进行中'
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 查询待验收的作业记录 -->
+    <select id="selectPendingInspection" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM operation_record
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        AND operation_status = '待验收'
+        <if test="inspectorId != null and inspectorId != ''">
+            AND inspector_id = #{inspectorId}
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 统计各操作类型的作业记录数量 -->
+    <select id="countByOperationType" resultType="java.util.Map">
+        SELECT operation_type as operationType, COUNT(*) as count
+        FROM operation_record
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        GROUP BY operation_type
+        ORDER BY count DESC
+    </select>
+
+    <!-- 统计各操作状态的作业记录数量 -->
+    <select id="countByOperationStatus" resultType="java.util.Map">
+        SELECT operation_status as operationStatus, COUNT(*) as count
+        FROM operation_record
+        WHERE organization_id = #{organizationId} AND deleted = 0
+        GROUP BY operation_status
+        ORDER BY count DESC
+    </select>
+
+    <!-- 批量更新作业记录状态 -->
+    <update id="batchUpdateOperationStatus">
+        UPDATE operation_record
+        SET operation_status = #{operationStatus},
+            updated_by = #{updatedBy},
+            updated_at = NOW()
+        WHERE id IN
+        <foreach collection="recordIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        AND deleted = 0
+    </update>
+
+</mapper>

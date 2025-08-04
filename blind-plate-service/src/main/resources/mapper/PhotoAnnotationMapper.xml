@@ -1,0 +1,123 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.PhotoAnnotationRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.PhotoAnnotation">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="photo_id" property="photoId" jdbcType="VARCHAR"/>
+        <result column="annotation_type" property="annotationType" jdbcType="VARCHAR"/>
+        <result column="annotation_text" property="annotationText" jdbcType="VARCHAR"/>
+        <result column="annotation_color" property="annotationColor" jdbcType="VARCHAR"/>
+        <result column="position_x" property="positionX" jdbcType="DOUBLE"/>
+        <result column="position_y" property="positionY" jdbcType="DOUBLE"/>
+        <result column="width" property="width" jdbcType="DOUBLE"/>
+        <result column="height" property="height" jdbcType="DOUBLE"/>
+        <result column="shape" property="shape" jdbcType="VARCHAR"/>
+        <result column="target_object_type" property="targetObjectType" jdbcType="VARCHAR"/>
+        <result column="target_object_id" property="targetObjectId" jdbcType="VARCHAR"/>
+        <result column="target_object_name" property="targetObjectName" jdbcType="VARCHAR"/>
+        <result column="created_by" property="createdBy" jdbcType="VARCHAR"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, photo_id, annotation_type, annotation_text, annotation_color, position_x, position_y,
+        width, height, shape, target_object_type, target_object_id, target_object_name,
+        created_by, created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.blindplate.service.entity.PhotoAnnotation">
+        INSERT INTO photo_annotation (
+            id, photo_id, annotation_type, annotation_text, annotation_color, position_x, position_y,
+            width, height, shape, target_object_type, target_object_id, target_object_name,
+            created_by, created_at, updated_at
+        ) VALUES (
+            #{id}, #{photoId}, #{annotationType}, #{annotationText}, #{annotationColor}, #{positionX}, #{positionY},
+            #{width}, #{height}, #{shape}, #{targetObjectType}, #{targetObjectId}, #{targetObjectName},
+            #{createdBy}, #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO photo_annotation (
+            id, photo_id, annotation_type, annotation_text, annotation_color, position_x, position_y,
+            width, height, shape, target_object_type, target_object_id, target_object_name,
+            created_by, created_at, updated_at
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.photoId}, #{item.annotationType}, #{item.annotationText}, #{item.annotationColor}, #{item.positionX}, #{item.positionY},
+             #{item.width}, #{item.height}, #{item.shape}, #{item.targetObjectType}, #{item.targetObjectId}, #{item.targetObjectName},
+             #{item.createdBy}, #{item.createdAt}, #{item.updatedAt})
+        </foreach>
+    </insert>
+
+    <select id="selectById" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM photo_annotation
+        WHERE id = #{id}
+    </select>
+
+    <update id="updateById" parameterType="com.blindplate.service.entity.PhotoAnnotation">
+        UPDATE photo_annotation
+        SET photo_id = #{photoId},
+            annotation_type = #{annotationType},
+            annotation_text = #{annotationText},
+            annotation_color = #{annotationColor},
+            position_x = #{positionX},
+            position_y = #{positionY},
+            width = #{width},
+            height = #{height},
+            shape = #{shape},
+            target_object_type = #{targetObjectType},
+            target_object_id = #{targetObjectId},
+            target_object_name = #{targetObjectName},
+            created_by = #{createdBy},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.String">
+        DELETE FROM photo_annotation WHERE id = #{id}
+    </delete>
+
+    <select id="findByPhotoId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM photo_annotation
+        WHERE photo_id = #{photoId}
+        ORDER BY created_at ASC
+    </select>
+
+    <delete id="deleteByPhotoId" parameterType="java.lang.String">
+        DELETE FROM photo_annotation WHERE photo_id = #{photoId}
+    </delete>
+
+    <select id="findByAnnotationType" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM photo_annotation
+        WHERE annotation_type = #{annotationType}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findByTargetObject" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM photo_annotation
+        WHERE target_object_type = #{targetObjectType}
+        AND target_object_id = #{targetObjectId}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="findByCreatedBy" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM photo_annotation
+        WHERE created_by = #{createdBy}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM photo_annotation
+        ORDER BY created_at DESC
+    </select>
+
+</mapper>

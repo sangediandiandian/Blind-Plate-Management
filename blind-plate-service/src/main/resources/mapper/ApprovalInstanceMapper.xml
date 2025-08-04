@@ -1,0 +1,93 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.ApprovalInstanceRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.ApprovalInstance">
+        <id column="id" property="id" />
+        <result column="flow_id" property="flowId" />
+        <result column="business_id" property="businessId" />
+        <result column="business_type" property="businessType" />
+        <result column="applicant_id" property="applicantId" />
+        <result column="applicant_name" property="applicantName" />
+        <result column="title" property="title" />
+        <result column="content" property="content" />
+        <result column="current_node_id" property="currentNodeId" />
+        <result column="status" property="status" />
+        <result column="priority" property="priority" />
+        <result column="created_at" property="createdAt" />
+        <result column="completed_at" property="completedAt" />
+        <result column="updated_at" property="updatedAt" />
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, flow_id, business_id, business_type, applicant_id, applicant_name,
+        title, content, current_node_id, status, priority, created_at, completed_at, updated_at
+    </sql>
+
+    <select id="selectByBusinessId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM approval_instance
+        WHERE business_id = #{businessId}
+        AND business_type = #{businessType}
+        ORDER BY created_at DESC
+        LIMIT 1
+    </select>
+
+    <select id="selectPendingByApprover" resultMap="BaseResultMap">
+        SELECT DISTINCT ai.<include refid="Base_Column_List" />
+        FROM approval_instance ai
+        INNER JOIN approval_node an ON ai.current_node_id = an.id
+        WHERE ai.status = 'PENDING'
+        AND (
+            (an.approver_type = 'USER' AND JSON_CONTAINS(an.approver_config, CONCAT('"', #{approverId}, '"')))
+            OR (an.approver_type = 'ROLE' AND EXISTS (
+                SELECT 1 FROM user_role ur 
+                WHERE ur.user_id = #{approverId} 
+                AND JSON_CONTAINS(an.approver_config, CONCAT('"', ur.role_id, '"'))
+            ))
+            OR (an.approver_type = 'DEPT' AND EXISTS (
+                SELECT 1 FROM user u 
+                WHERE u.id = #{approverId} 
+                AND JSON_CONTAINS(an.approver_config, CONCAT('"', u.organization_id, '"'))
+            ))
+        )
+        ORDER BY ai.priority DESC, ai.created_at ASC
+    </select>
+
+    <select id="selectByApplicant" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM approval_instance
+        WHERE applicant_id = #{applicantId}
+        ORDER BY created_at DESC
+    </select>
+
+    <select id="selectTimeoutInstances" resultMap="BaseResultMap">
+        SELECT ai.<include refid="Base_Column_List" />
+        FROM approval_instance ai
+        INNER JOIN approval_node an ON ai.current_node_id = an.id
+        WHERE ai.status = 'PENDING'
+        AND an.timeout_hours > 0
+        AND TIMESTAMPDIFF(HOUR, ai.created_at, NOW()) > an.timeout_hours
+    </select>
+
+    <select id="countPendingByApprover" resultType="java.lang.Long">
+        SELECT COUNT(DISTINCT ai.id)
+        FROM approval_instance ai
+        INNER JOIN approval_node an ON ai.current_node_id = an.id
+        WHERE ai.status = 'PENDING'
+        AND (
+            (an.approver_type = 'USER' AND JSON_CONTAINS(an.approver_config, CONCAT('"', #{approverId}, '"')))
+            OR (an.approver_type = 'ROLE' AND EXISTS (
+                SELECT 1 FROM user_role ur 
+                WHERE ur.user_id = #{approverId} 
+                AND JSON_CONTAINS(an.approver_config, CONCAT('"', ur.role_id, '"'))
+            ))
+            OR (an.approver_type = 'DEPT' AND EXISTS (
+                SELECT 1 FROM user u 
+                WHERE u.id = #{approverId} 
+                AND JSON_CONTAINS(an.approver_config, CONCAT('"', u.organization_id, '"'))
+            ))
+        )
+    </select>
+
+</mapper>

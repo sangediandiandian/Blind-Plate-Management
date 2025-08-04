@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.InspectionStandardResultRepository">
+
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.InspectionStandardResult">
+        <id column="id" property="id" jdbcType="VARCHAR"/>
+        <result column="inspection_record_id" property="inspectionRecordId" jdbcType="VARCHAR"/>
+        <result column="inspection_standard_id" property="inspectionStandardId" jdbcType="VARCHAR"/>
+        <result column="standard_name" property="standardName" jdbcType="VARCHAR"/>
+        <result column="standard_description" property="standardDescription" jdbcType="VARCHAR"/>
+        <result column="check_result" property="checkResult" jdbcType="VARCHAR"/>
+        <result column="actual_value" property="actualValue" jdbcType="VARCHAR"/>
+        <result column="expected_value" property="expectedValue" jdbcType="VARCHAR"/>
+        <result column="unit" property="unit" jdbcType="VARCHAR"/>
+        <result column="remarks" property="remarks" jdbcType="VARCHAR"/>
+        <result column="checked_by" property="checkedBy" jdbcType="VARCHAR"/>
+        <result column="checked_at" property="checkedAt" jdbcType="TIMESTAMP"/>
+        <result column="created_at" property="createdAt" jdbcType="TIMESTAMP"/>
+        <result column="updated_at" property="updatedAt" jdbcType="TIMESTAMP"/>
+    </resultMap>
+
+    <sql id="Base_Column_List">
+        id, inspection_record_id, inspection_standard_id, standard_name, standard_description,
+        check_result, actual_value, expected_value, unit, remarks, checked_by, checked_at,
+        created_at, updated_at
+    </sql>
+
+    <insert id="insert" parameterType="com.blindplate.service.entity.InspectionStandardResult">
+        INSERT INTO inspection_standard_result (
+            id, inspection_record_id, inspection_standard_id, standard_name, standard_description,
+            check_result, actual_value, expected_value, unit, remarks, checked_by, checked_at,
+            created_at, updated_at
+        ) VALUES (
+            #{id}, #{inspectionRecordId}, #{inspectionStandardId}, #{standardName}, #{standardDescription},
+            #{checkResult}, #{actualValue}, #{expectedValue}, #{unit}, #{remarks}, #{checkedBy}, #{checkedAt},
+            #{createdAt}, #{updatedAt}
+        )
+    </insert>
+
+    <insert id="batchInsert" parameterType="java.util.List">
+        INSERT INTO inspection_standard_result (
+            id, inspection_record_id, inspection_standard_id, standard_name, standard_description,
+            check_result, actual_value, expected_value, unit, remarks, checked_by, checked_at,
+            created_at, updated_at
+        ) VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.id}, #{item.inspectionRecordId}, #{item.inspectionStandardId}, #{item.standardName}, #{item.standardDescription},
+             #{item.checkResult}, #{item.actualValue}, #{item.expectedValue}, #{item.unit}, #{item.remarks}, #{item.checkedBy}, #{item.checkedAt},
+             #{item.createdAt}, #{item.updatedAt})
+        </foreach>
+    </insert>
+
+    <select id="selectById" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_standard_result
+        WHERE id = #{id}
+    </select>
+
+    <update id="updateById" parameterType="com.blindplate.service.entity.InspectionStandardResult">
+        UPDATE inspection_standard_result
+        SET inspection_record_id = #{inspectionRecordId},
+            inspection_standard_id = #{inspectionStandardId},
+            standard_name = #{standardName},
+            standard_description = #{standardDescription},
+            check_result = #{checkResult},
+            actual_value = #{actualValue},
+            expected_value = #{expectedValue},
+            unit = #{unit},
+            remarks = #{remarks},
+            checked_by = #{checkedBy},
+            checked_at = #{checkedAt},
+            updated_at = #{updatedAt}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="java.lang.String">
+        DELETE FROM inspection_standard_result WHERE id = #{id}
+    </delete>
+
+    <select id="findByInspectionRecordId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_standard_result
+        WHERE inspection_record_id = #{inspectionRecordId}
+        ORDER BY checked_at ASC
+    </select>
+
+    <delete id="deleteByInspectionRecordId" parameterType="java.lang.String">
+        DELETE FROM inspection_standard_result WHERE inspection_record_id = #{inspectionRecordId}
+    </delete>
+
+    <select id="findByInspectionStandardId" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_standard_result
+        WHERE inspection_standard_id = #{inspectionStandardId}
+        ORDER BY checked_at DESC
+    </select>
+
+    <select id="findByCheckResult" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_standard_result
+        WHERE check_result = #{checkResult}
+        ORDER BY checked_at DESC
+    </select>
+
+    <select id="findByCheckedBy" parameterType="java.lang.String" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_standard_result
+        WHERE checked_by = #{checkedBy}
+        ORDER BY checked_at DESC
+    </select>
+
+    <select id="selectList" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List"/>
+        FROM inspection_standard_result
+        ORDER BY checked_at DESC
+    </select>
+
+</mapper>

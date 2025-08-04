@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.OrganizationRepository">
+
+    <!-- 递归查询组织及其所有子组织ID列表 -->
+    <select id="findAllChildrenIds" resultType="java.lang.String">
+        WITH RECURSIVE org_tree AS (
+            -- 起始节点
+            SELECT id, parent_id, name
+            FROM organization 
+            WHERE id = #{organizationId} AND deleted = 0
+            
+            UNION ALL
+            
+            -- 递归查询子节点
+            SELECT o.id, o.parent_id, o.name
+            FROM organization o
+            INNER JOIN org_tree ot ON o.parent_id = ot.id
+            WHERE o.deleted = 0
+        )
+        SELECT id FROM org_tree
+    </select>
+
+</mapper>

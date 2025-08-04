@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.blindplate.service.repository.BlindPlateRepository">
+
+    <!-- 结果映射 -->
+    <resultMap id="BaseResultMap" type="com.blindplate.service.entity.BlindPlate">
+        <id column="id" property="id" />
+        <result column="plate_no" property="plateNo" />
+        <result column="plate_name" property="plateName" />
+        <result column="plate_type" property="plateType" />
+        <result column="plate_spec" property="plateSpec" />
+        <result column="plate_material" property="plateMaterial" />
+        <result column="plate_thickness" property="plateThickness" />
+        <result column="plate_weight" property="plateWeight" />
+        <result column="manufacturer" property="manufacturer" />
+        <result column="manufacture_date" property="manufactureDate" />
+        <result column="inspection_date" property="inspectionDate" />
+        <result column="inspection_result" property="inspectionResult" />
+        <result column="inspector" property="inspector" />
+        <result column="storage_location" property="storageLocation" />
+        <result column="current_status" property="currentStatus" />
+        <result column="organization_id" property="organizationId" />
+        <result column="remarks" property="remarks" />
+        <result column="status" property="status" />
+        <result column="created_at" property="createdAt" />
+        <result column="updated_at" property="updatedAt" />
+        <result column="created_by" property="createdBy" />
+        <result column="updated_by" property="updatedBy" />
+        <result column="deleted" property="deleted" />
+    </resultMap>
+
+    <!-- 基础列 -->
+    <sql id="Base_Column_List">
+        id, plate_no, plate_name, plate_type, plate_spec, plate_material,
+        plate_thickness, plate_weight, manufacturer, manufacture_date, inspection_date,
+        inspection_result, inspector, storage_location, current_status, organization_id,
+        remarks, status, created_at, updated_at, created_by, updated_by, deleted
+    </sql>
+
+    <!-- 根据组织ID查询盲板列表 -->
+    <select id="selectByOrganizationId" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate
+        WHERE organization_id = #{organizationId}
+        AND deleted = 0
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据盲板类型查询盲板列表 -->
+    <select id="selectByPlateType" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate
+        WHERE plate_type = #{plateType}
+        AND organization_id = #{organizationId}
+        AND deleted = 0
+        ORDER BY plate_no
+    </select>
+
+    <!-- 根据当前状态查询盲板列表 -->
+    <select id="selectByCurrentStatus" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate
+        WHERE current_status = #{currentStatus}
+        AND organization_id = #{organizationId}
+        AND deleted = 0
+        ORDER BY plate_no
+    </select>
+
+    <!-- 分页查询盲板 -->
+    <select id="selectPageWithConditions" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate
+        WHERE deleted = 0
+        <if test="organizationId != null and organizationId != ''">
+            AND organization_id = #{organizationId}
+        </if>
+        <if test="plateType != null and plateType != ''">
+            AND plate_type = #{plateType}
+        </if>
+        <if test="plateSpec != null and plateSpec != ''">
+            AND plate_spec LIKE CONCAT('%', #{plateSpec}, '%')
+        </if>
+        <if test="currentStatus != null and currentStatus != ''">
+            AND current_status = #{currentStatus}
+        </if>
+        <if test="plateNo != null and plateNo != ''">
+            AND plate_no LIKE CONCAT('%', #{plateNo}, '%')
+        </if>
+        ORDER BY created_at DESC
+    </select>
+
+    <!-- 根据盲板编号查询 -->
+    <select id="selectByPlateNo" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate
+        WHERE plate_no = #{plateNo}
+        AND organization_id = #{organizationId}
+        AND deleted = 0
+        LIMIT 1
+    </select>
+
+    <!-- 根据规格和材质查询可用盲板 -->
+    <select id="selectAvailablePlates" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate
+        WHERE plate_spec = #{plateSpec}
+        AND plate_material = #{plateMaterial}
+        AND organization_id = #{organizationId}
+        AND current_status = '在库'
+        AND status = 1
+        AND deleted = 0
+        ORDER BY plate_no
+    </select>
+
+    <!-- 统计各状态盲板数量 -->
+    <select id="countByStatus" resultType="java.util.Map">
+        SELECT 
+            current_status as status,
+            COUNT(*) as count
+        FROM blind_plate
+        WHERE organization_id = #{organizationId}
+        AND deleted = 0
+        GROUP BY current_status
+    </select>
+
+    <!-- 查询即将到期检验的盲板 -->
+    <select id="selectExpiringInspection" resultMap="BaseResultMap">
+        SELECT <include refid="Base_Column_List" />
+        FROM blind_plate
+        WHERE organization_id = #{organizationId}
+        AND inspection_date IS NOT NULL
+        AND DATE_ADD(inspection_date, INTERVAL 365 DAY) &lt;= DATE_ADD(NOW(), INTERVAL #{days} DAY)
+        AND current_status != '报废'
+        AND deleted = 0
+        ORDER BY inspection_date
+    </select>
+
+</mapper>
